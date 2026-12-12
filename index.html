@@ -230,21 +230,13 @@
                 </div>
               </div>
 
-              <!-- スマートな日付入力＆自由記述メモ -->
+              <!-- カレンダー日付入力＆自由記述メモ -->
               <div class="meta-note-box">
-                <div class="smart-date-box">
-                  <div class="date-top-row">
-                    <label for="matchDateInput" style="margin: 0; font-weight: 700; color: var(--text);">📅 プレイ日付</label>
-                    <span class="date-pretty-badge" id="datePrettyLabel">-</span>
-                  </div>
-                  <div class="date-controls-row" id="dateQuickBar">
+                <div class="calendar-date-row">
+                  <label for="matchDateInput" style="margin: 0; font-weight: 700; color: var(--text);">📅 プレイ日付</label>
+                  <div class="calendar-picker-group">
                     <input type="date" id="matchDateInput" class="date-input" />
-                    <div class="date-quick-btns">
-                      <button type="button" class="date-chip-btn" data-date-preset="today">今日</button>
-                      <button type="button" class="date-chip-btn" data-date-preset="yesterday">昨日</button>
-                      <button type="button" class="date-chip-btn" data-date-step="-1" aria-label="1日前">-1日</button>
-                      <button type="button" class="date-chip-btn" data-date-step="1" aria-label="1日後">+1日</button>
-                    </div>
+                    <span class="date-pretty-badge" id="datePrettyLabel">-</span>
                   </div>
                 </div>
 
