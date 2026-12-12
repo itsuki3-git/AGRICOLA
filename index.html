@@ -73,7 +73,7 @@
           </div>
 
           <div class="palette-bar" id="paletteBar">
-            <button type="button" class="tool-btn active" data-tool="fence"><span class="swatch swatch-fence"></span>柵（最大15本）</button>
+            <button type="button" class="tool-btn active" data-tool="fence"><span class="swatch swatch-fence"></span>柵の設置（最大15本）</button>
             <button type="button" class="tool-btn" data-tool="wood-house"><span class="swatch swatch-wood"></span>木の家</button>
             <button type="button" class="tool-btn" data-tool="clay-house"><span class="swatch swatch-clay"></span>レンガの家</button>
             <button type="button" class="tool-btn" data-tool="stone-house"><span class="swatch swatch-stone"></span>石の家</button>
@@ -83,7 +83,7 @@
           </div>
 
           <p class="tool-help" id="toolHelpText">
-            盤面・カウンター・大きい進歩を変更すると、得点表とボーナスに従って自動計算しスコアに自動反映します。
+            「柵の設置」選択中のみ柵を置けます。盤面・カウンター・大きい進歩を変更すると自動計算してスコアに反映します。
           </p>
 
           <div class="farm-layout">
@@ -230,19 +230,31 @@
                 </div>
               </div>
 
-              <!-- 日付入力＆自由記述メモ -->
+              <!-- スマートな日付入力＆自由記述メモ -->
               <div class="meta-note-box">
-                <div class="date-row">
-                  <label for="matchDateInput" style="margin: 0; font-weight: 700; color: var(--text);">プレイ日付</label>
-                  <input type="date" id="matchDateInput" class="date-input" />
+                <div class="smart-date-box">
+                  <div class="date-top-row">
+                    <label for="matchDateInput" style="margin: 0; font-weight: 700; color: var(--text);">📅 プレイ日付</label>
+                    <span class="date-pretty-badge" id="datePrettyLabel">-</span>
+                  </div>
+                  <div class="date-controls-row" id="dateQuickBar">
+                    <input type="date" id="matchDateInput" class="date-input" />
+                    <div class="date-quick-btns">
+                      <button type="button" class="date-chip-btn" data-date-preset="today">今日</button>
+                      <button type="button" class="date-chip-btn" data-date-preset="yesterday">昨日</button>
+                      <button type="button" class="date-chip-btn" data-date-step="-1" aria-label="1日前">-1日</button>
+                      <button type="button" class="date-chip-btn" data-date-step="1" aria-label="1日後">+1日</button>
+                    </div>
+                  </div>
                 </div>
+
                 <div class="memo-row">
-                  <label for="freeMemoInput" style="margin: 0; font-weight: 700; color: var(--text);">自由記述メモ</label>
+                  <label for="freeMemoInput" style="margin: 0; font-weight: 700; color: var(--text);">📝 自由記述メモ</label>
                   <textarea
                     id="freeMemoInput"
                     class="memo-textarea"
                     rows="3"
-                    placeholder="対戦メモ、感想、反省点などを自由に記入できます"
+                    placeholder="対戦メンバー、使ったカード、感想、反省点などを自由に記入できます"
                   ></textarea>
                 </div>
               </div>
@@ -390,8 +402,8 @@
     </div>
   </div>
 
-  <!-- scoring.js を app.js より先に読み込む -->
   <script src="scoring.js"></script>
+  <script src="auth.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
