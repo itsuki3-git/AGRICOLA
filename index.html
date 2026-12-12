@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ゲームスコアボード（3×5盤面・家のみ1部屋最大2人配置）</title>
+  <title>ゲームスコアボード（3×5盤面・人1人3点・ボタン下部配置）</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -357,12 +357,25 @@
       }
     }
 
+    .farm-board-column {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
     .farm-grid-wrap {
       background: #142218;
       border: 2px solid #2d4a36;
       border-radius: 14px;
       padding: 16px;
       overflow-x: auto;
+    }
+
+    .below-board-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
     }
 
     /* 共有辺1本描画用ステージ（3行 x 5列 = 460 x 276） */
@@ -897,7 +910,7 @@
             <div class="limit-badges">
               <span id="fenceCountBadge" style="color: var(--fence);">柵: 0 / 15本</span>
               <span id="stableCountBadge" style="color: #fbbf24;">厩: 0 / 4つ</span>
-              <span id="personCountBadge" style="color: #93c5fd;">配置中の人: 0人（1部屋最大2人）</span>
+              <span id="personCountBadge" style="color: #93c5fd;">配置中の人: 0人（1人3点・1部屋最大2人）</span>
             </div>
           </div>
 
@@ -908,19 +921,25 @@
             <button type="button" class="tool-btn" data-tool="stone-house"><span class="swatch swatch-stone"></span>石の家</button>
             <button type="button" class="tool-btn" data-tool="field"><span class="swatch swatch-field"></span>畑</button>
             <button type="button" class="tool-btn" data-tool="stable"><span class="swatch swatch-stable"></span>厩（最大4つ）</button>
-            <button type="button" class="tool-btn" data-tool="person">👤 人（家のみ・最大2人/部屋）</button>
             <button type="button" class="tool-btn" data-tool="empty"><span class="swatch swatch-empty"></span>空き地</button>
           </div>
 
           <p class="tool-help" id="toolHelpText">
-            人は家（木の家・レンガの家・石の家）にのみ配置でき、1部屋に最大2人まで配置できます（クリックごとに 0→1→2→0 と切替）。
+            人は家（木の家・レンガの家・石の家）にのみ配置でき、1部屋に最大2人まで配置できます（1人につき+3点）。
           </p>
 
           <div class="farm-layout">
-            <div class="farm-grid-wrap">
-              <div class="farm-stage-box" id="farmStageBox">
-                <div class="farm-cells-layer" id="farmGrid"></div>
-                <div class="farm-edges-layer" id="farmEdgesLayer"></div>
+            <div class="farm-board-column">
+              <div class="farm-grid-wrap">
+                <div class="farm-stage-box" id="farmStageBox">
+                  <div class="farm-cells-layer" id="farmGrid"></div>
+                  <div class="farm-edges-layer" id="farmEdgesLayer"></div>
+                </div>
+              </div>
+
+              <!-- 盤面の下に人を配置するボタンを配置 -->
+              <div class="below-board-bar" id="belowBoardBar">
+                <button type="button" class="tool-btn" data-tool="person">👤 人を配置（家のみ・1人3点・最大2人/部屋）</button>
               </div>
             </div>
 
@@ -930,7 +949,7 @@
               <div class="summary-row"><span>畑</span><strong id="statFields">0枚 (0点)</strong></div>
               <div class="summary-row"><span>柵で囲まれた牧場</span><strong id="statPastures">0マス (0点)</strong></div>
               <div class="summary-row"><span>厩（柵内・最大4つ）</span><strong id="statStables">0軒 (0点)</strong></div>
-              <div class="summary-row"><span>配置中の人</span><strong id="statPersons">0人</strong></div>
+              <div class="summary-row"><span>配置中の人（1人3点）</span><strong id="statPersons">0人 (+0点)</strong></div>
               <div class="summary-row"><span>未使用スペース</span><strong id="statEmpty">0マス (0点)</strong></div>
               <div class="summary-total">
                 <span>盤面スコア合計</span>
@@ -1066,7 +1085,7 @@
 
       var STORAGE_USERS_KEY = "sb_users_v1";
       var STORAGE_SESSION_KEY = "sb_session_v1";
-      var STORAGE_BOARD_PREFIX = "sb_solo_v3_";
+      var STORAGE_BOARD_PREFIX = "sb_solo_v4_";
 
       var ROWS = 3;
       var COLS = 5;
@@ -1074,6 +1093,7 @@
       var MAX_FENCES = 15;
       var MAX_STABLES = 4;
       var MAX_PERSONS_PER_ROOM = 2;
+      var PERSON_POINTS = 3;
 
       var authMode = "login";
       var currentPage = "score";
@@ -1344,7 +1364,9 @@
       function countTotalPersons(farm) {
         var count = 0;
         for (var i = 0; i < farm.length; i++) {
-          count += (Number(farm[i].persons) || 0);
+          if (isHouseType(farm[i].type)) {
+            count += (Number(farm[i].persons) || 0);
+          }
         }
         return count;
       }
@@ -1459,7 +1481,9 @@
           var isInClosedPasture = Boolean(closedPastureSet[i]);
 
           if (cell.stable) totalStableCount++;
-          personCount += (Number(cell.persons) || 0);
+          if (isHouseType(cell.type)) {
+            personCount += (Number(cell.persons) || 0);
+          }
 
           if (cell.type === "wood-house") {
             woodCount++;
@@ -1492,8 +1516,9 @@
         else pasturePoints = 4;
 
         var stablePoints = Math.min(4, fencedStableCount);
+        var personPoints = personCount * PERSON_POINTS;
         var emptyPoints = -emptyCount;
-        var total = housePoints + fieldPoints + pasturePoints + stablePoints + emptyPoints;
+        var total = housePoints + fieldPoints + pasturePoints + stablePoints + personPoints + emptyPoints;
 
         return {
           totalRooms: totalRooms,
@@ -1506,6 +1531,7 @@
           fencedStableCount: fencedStableCount,
           stablePoints: stablePoints,
           personCount: personCount,
+          personPoints: personPoints,
           emptyCount: emptyCount,
           emptyPoints: emptyPoints,
           total: total
@@ -1521,6 +1547,14 @@
         return "empty";
       }
 
+      function syncToolActiveStates() {
+        var allToolBtns = document.querySelectorAll(".tool-btn[data-tool]");
+        for (var t = 0; t < allToolBtns.length; t++) {
+          allToolBtns[t].classList.toggle("active", allToolBtns[t].getAttribute("data-tool") === selectedTool);
+        }
+        farmStageBox.classList.toggle("fence-mode", selectedTool === "fence");
+      }
+
       function renderFarmBoard() {
         var farm = ensureFarm(state.farm);
         var closedPastureSet = findClosedPastureCellSet(farm);
@@ -1530,14 +1564,9 @@
 
         fenceCountBadge.textContent = "柵: " + fenceCount + " / " + MAX_FENCES + "本";
         stableCountBadge.textContent = "厩: " + stableCount + " / " + MAX_STABLES + "つ";
-        personCountBadge.textContent = "配置中の人: " + personCount + "人（1部屋最大2人）";
+        personCountBadge.textContent = "配置中の人: " + personCount + "人（1人3点・1部屋最大2人）";
 
-        var toolBtns = document.querySelectorAll("#paletteBar .tool-btn");
-        for (var t = 0; t < toolBtns.length; t++) {
-          toolBtns[t].classList.toggle("active", toolBtns[t].getAttribute("data-tool") === selectedTool);
-        }
-
-        farmStageBox.classList.toggle("fence-mode", selectedTool === "fence");
+        syncToolActiveStates();
 
         var cellsHtml = "";
         for (var r = 0; r < ROWS; r++) {
@@ -1594,7 +1623,7 @@
         document.getElementById("statFields").textContent = stats.fieldCount + "枚 (" + (stats.fieldPoints >= 0 ? "+" : "") + stats.fieldPoints + "点)";
         document.getElementById("statPastures").textContent = stats.pastureCount + "マス (" + (stats.pasturePoints >= 0 ? "+" : "") + stats.pasturePoints + "点)";
         document.getElementById("statStables").textContent = stats.fencedStableCount + "/" + stats.totalStableCount + "軒 (+" + stats.stablePoints + "点)";
-        document.getElementById("statPersons").textContent = stats.personCount + "人";
+        document.getElementById("statPersons").textContent = stats.personCount + "人 (+" + stats.personPoints + "点)";
         document.getElementById("statEmpty").textContent = stats.emptyCount + "マス (" + stats.emptyPoints + "点)";
         document.getElementById("statBoardTotal").textContent = (stats.total >= 0 ? "+" : "") + stats.total + " 点";
       }
@@ -1808,12 +1837,15 @@
         syncScreen();
       });
 
-      document.getElementById("paletteBar").addEventListener("click", function (e) {
-        var btn = e.target.closest(".tool-btn");
+      function handleToolSelect(e) {
+        var btn = e.target.closest(".tool-btn[data-tool]");
         if (!btn) return;
         selectedTool = btn.getAttribute("data-tool");
         renderFarmBoard();
-      });
+      }
+
+      document.getElementById("paletteBar").addEventListener("click", handleToolSelect);
+      document.getElementById("belowBoardBar").addEventListener("click", handleToolSelect);
 
       farmEdgesLayer.addEventListener("click", function (e) {
         var lineEl = e.target.closest(".fence-line");
