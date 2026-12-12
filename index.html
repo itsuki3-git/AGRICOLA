@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ゲームスコアボード（3×5盤面・スマホ表示対応）</title>
+  <title>ゲームスコアボード（3×5盤面・大きい進歩＆ボーナス計算）</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -355,7 +355,7 @@
 
     .farm-layout {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) 280px;
+      grid-template-columns: minmax(0, 1fr) 285px;
       gap: 14px;
       align-items: start;
     }
@@ -384,7 +384,6 @@
       overflow: hidden;
     }
 
-    /* スケール適用後の外枠サイズを JS で同期 */
     .farm-scale-outer {
       position: relative;
       width: calc(460px * var(--board-scale));
@@ -392,7 +391,6 @@
       margin: 0 auto;
     }
 
-    /* 共有辺1本描画用ステージ（基準: 3行 x 5列 = 460 x 276） */
     .farm-stage-box {
       position: absolute;
       top: 0;
@@ -425,30 +423,12 @@
       filter: brightness(1.1);
     }
 
-    /* 種類ごとの色分け */
-    .farm-cell.type-empty {
-      background: #223828;
-    }
-
-    .farm-cell.type-wood-house {
-      background: #7c4a24;
-    }
-
-    .farm-cell.type-clay-house {
-      background: #a8432d;
-    }
-
-    .farm-cell.type-stone-house {
-      background: #64748b;
-    }
-
-    .farm-cell.type-field {
-      background: #8a6219;
-    }
-
-    .farm-cell.type-pasture {
-      background: #15803d;
-    }
+    .farm-cell.type-empty { background: #223828; }
+    .farm-cell.type-wood-house { background: #7c4a24; }
+    .farm-cell.type-clay-house { background: #a8432d; }
+    .farm-cell.type-stone-house { background: #64748b; }
+    .farm-cell.type-field { background: #8a6219; }
+    .farm-cell.type-pasture { background: #15803d; }
 
     .stable-dot {
       position: absolute;
@@ -462,7 +442,6 @@
       pointer-events: none;
     }
 
-    /* 単一ラインの柵レイヤー（共有辺も1本だけ描画） */
     .farm-edges-layer {
       position: absolute;
       inset: 0;
@@ -654,6 +633,100 @@
       background: rgba(239, 68, 68, 0.32);
     }
 
+    /* 大きい進歩＆ボーナス計算ボックス */
+    .bonus-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .bonus-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .major-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    @media (min-width: 600px) {
+      .major-grid {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+      }
+    }
+
+    .major-card-btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 8px;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-height: 68px;
+    }
+
+    .major-card-btn.selected {
+      border-color: var(--gold);
+      background: rgba(245, 158, 11, 0.16);
+      box-shadow: inset 0 0 0 1px rgba(245, 158, 11, 0.4);
+    }
+
+    .major-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.84rem;
+      font-weight: 700;
+    }
+
+    .major-card-cost {
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
+    .major-card-pts {
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: #fde68a;
+    }
+
+    .extra-bonus-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      font-size: 0.85rem;
+    }
+
+    .extra-bonus-input-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .extra-bonus-input {
+      width: 100px;
+      padding: 6px 8px;
+      font-size: 0.9rem;
+      text-align: right;
+    }
+
     .board-summary-box {
       background: var(--bg);
       border: 1px solid var(--border);
@@ -830,7 +903,6 @@
       gap: 12px;
     }
 
-    /* 過去の記録カード */
     .match-list {
       display: flex;
       flex-direction: column;
@@ -868,7 +940,6 @@
       font-weight: 700;
     }
 
-    /* ランキングテーブル */
     .rank-table-wrap {
       overflow-x: auto;
       -webkit-overflow-scrolling: touch;
@@ -923,7 +994,6 @@
       word-break: break-all;
     }
 
-    /* モーダル */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -1049,7 +1119,7 @@
           </div>
 
           <p class="tool-help" id="toolHelpText">
-            盤面と下のカウンターを変更すると、得点表に従って自動計算しスコアに自動反映します。
+            盤面・カウンター・大きい進歩を変更すると、得点表とボーナスに従って自動計算しスコアに自動反映します。
           </p>
 
           <div class="farm-layout">
@@ -1126,10 +1196,79 @@
                   </tbody>
                 </table>
               </div>
+
+              <!-- 6列カウンターの下：大きい進歩判定＆ボーナス計算 -->
+              <div class="bonus-box" id="majorImprovementArea">
+                <div class="bonus-header">
+                  <strong style="font-size: 0.94rem;">大きい進歩の獲得判定＆ボーナス計算</strong>
+                  <span id="majorBonusSummaryBadge" style="font-size: 0.84rem; font-weight: 700; color: var(--gold);">選択: 0個 / +0点</span>
+                </div>
+
+                <div class="major-grid" id="majorCardsGrid">
+                  <button type="button" class="major-card-btn" data-major="stove_2">
+                    <span class="major-card-top"><span>かまど</span><span>1点</span></span>
+                    <span class="major-card-cost">コスト: レンガ2</span>
+                    <span class="major-card-pts" id="majorStatus_stove_2">未獲得</span>
+                  </button>
+                  <button type="button" class="major-card-btn" data-major="stove_3">
+                    <span class="major-card-top"><span>かまど</span><span>1点</span></span>
+                    <span class="major-card-cost">コスト: レンガ3</span>
+                    <span class="major-card-pts" id="majorStatus_stove_3">未獲得</span>
+                  </button>
+                  <button type="button" class="major-card-btn" data-major="hearth_4">
+                    <span class="major-card-top"><span>調理場</span><span>1点</span></span>
+                    <span class="major-card-cost">コスト: レンガ4</span>
+                    <span class="major-card-pts" id="majorStatus_hearth_4">未獲得</span>
+                  </button>
+                  <button type="button" class="major-card-btn" data-major="hearth_5">
+                    <span class="major-card-top"><span>調理場</span><span>1点</span></span>
+                    <span class="major-card-cost">コスト: レンガ5</span>
+                    <span class="major-card-pts" id="majorStatus_hearth_5">未獲得</span>
+                  </button>
+                  <button type="button" class="major-card-btn" data-major="well">
+                    <span class="major-card-top"><span>井戸</span><span>4点</span></span>
+                    <span class="major-card-cost">コスト: 木1・石3</span>
+                    <span class="major-card-pts" id="majorStatus_well">未獲得</span>
+                  </button>
+                  <button type="button" class="major-card-btn" data-major="bakehouse">
+                    <span class="major-card-top"><span>レンガ窯</span><span>2点</span></span>
+                    <span class="major-card-cost">コスト: レンガ3・石1</span>
+                    <span class="major-card-pts" id="majorStatus_bakehouse">未獲得</span>
+                  </button>
+                  <button type="button" class="major-card-btn" data-major="fireplace">
+                    <span class="major-card-top"><span>石窯</span><span>3点</span></span>
+                    <span class="major-card-cost">コスト: レンガ1・石3</span>
+                    <span class="major-card-pts" id="majorStatus_fireplace">未獲得</span>
+                  </button>
+                  <button type="button" class="major-card-btn" data-major="joinery">
+                    <span class="major-card-top"><span>家具製作所</span><span>2点+</span></span>
+                    <span class="major-card-cost">木3/5/7→+1/2/3</span>
+                    <span class="major-card-pts" id="majorStatus_joinery">未獲得</span>
+                  </button>
+                  <button type="button" class="major-card-btn" data-major="pottery">
+                    <span class="major-card-top"><span>製陶所</span><span>2点+</span></span>
+                    <span class="major-card-cost">レンガ3/5/7→+1/2/3</span>
+                    <span class="major-card-pts" id="majorStatus_pottery">未獲得</span>
+                  </button>
+                  <button type="button" class="major-card-btn" data-major="basketry">
+                    <span class="major-card-top"><span>かご製作所</span><span>2点+</span></span>
+                    <span class="major-card-cost">葦2/4/5→+1/2/3</span>
+                    <span class="major-card-pts" id="majorStatus_basketry">未獲得</span>
+                  </button>
+                </div>
+
+                <div class="extra-bonus-row">
+                  <span>その他ボーナス点（手入力・マイナス可）</span>
+                  <div class="extra-bonus-input-wrap">
+                    <input type="number" id="extraBonusInput" class="extra-bonus-input" value="0" />
+                    <span>点</span>
+                  </div>
+                </div>
+              </div>
             </div>
 
             <div class="board-summary-box">
-              <strong style="font-size: 0.95rem;">盤面内訳（自動計算）</strong>
+              <strong style="font-size: 0.95rem;">盤面・ボーナス内訳（自動計算）</strong>
               <div class="summary-row"><span>家（レンガ+1/石+2）</span><strong id="statHouses">0部屋 (0点)</strong></div>
               <div class="summary-row"><span>畑（盤面枚数）</span><strong id="statFields">0枚 (-1点)</strong></div>
               <div class="summary-row"><span>牧場（柵囲み空間数）</span><strong id="statPastures">0空間 (-1点)</strong></div>
@@ -1141,12 +1280,13 @@
               <div class="summary-row"><span>猪</span><strong id="statBoar">0頭 (-1点)</strong></div>
               <div class="summary-row"><span>牛</span><strong id="statCow">0頭 (-1点)</strong></div>
               <div class="summary-row"><span>未使用スペース</span><strong id="statEmpty">0マス (0点)</strong></div>
+              <div class="summary-row"><span>大きい進歩・ボーナス</span><strong id="statMajorBonus">0個 (+0点)</strong></div>
               <div class="summary-total">
                 <span>自動計算スコア</span>
                 <span id="statBoardTotal" style="color: var(--gold);">0 点</span>
               </div>
               <div class="auto-sync-note">✓ スコアに自動反映中</div>
-              <button type="button" class="btn-secondary" id="resetFarmBoardBtn" style="width: 100%; font-size: 0.82rem;">盤面・カウンターを初期配置に戻す</button>
+              <button type="button" class="btn-secondary" id="resetFarmBoardBtn" style="width: 100%; font-size: 0.82rem;">盤面・カウンター・進歩をリセット</button>
             </div>
           </div>
         </div>
@@ -1275,16 +1415,28 @@
 
       var STORAGE_USERS_KEY = "sb_users_v1";
       var STORAGE_SESSION_KEY = "sb_session_v1";
-      var STORAGE_BOARD_PREFIX = "sb_solo_v9_";
+      var STORAGE_BOARD_PREFIX = "sb_solo_v10_";
 
       var ROWS = 3;
       var COLS = 5;
       var BOARD_BASE_WIDTH = 460;
-      var BOARD_BASE_HEIGHT = 276;
       var CELL_SIZE = 92;
       var MAX_FENCES = 15;
       var MAX_STABLES = 4;
       var PERSON_POINTS = 3;
+
+      var MAJOR_KEYS = [
+        "stove_2",
+        "stove_3",
+        "hearth_4",
+        "hearth_5",
+        "well",
+        "bakehouse",
+        "fireplace",
+        "joinery",
+        "pottery",
+        "basketry"
+      ];
 
       var authMode = "login";
       var currentPage = "score";
@@ -1340,6 +1492,24 @@
         };
       }
 
+      function createDefaultMajorImprovements() {
+        var obj = {};
+        for (var i = 0; i < MAJOR_KEYS.length; i++) {
+          obj[MAJOR_KEYS[i]] = false;
+        }
+        return obj;
+      }
+
+      function normalizeMajorImprovements(raw) {
+        var base = createDefaultMajorImprovements();
+        if (!raw || typeof raw !== "object") return base;
+        for (var i = 0; i < MAJOR_KEYS.length; i++) {
+          var k = MAJOR_KEYS[i];
+          base[k] = Boolean(raw[k]);
+        }
+        return base;
+      }
+
       function normalizeCounters(raw) {
         var base = createDefaultCounters();
         if (!raw || typeof raw !== "object") return base;
@@ -1377,6 +1547,8 @@
         score: 0,
         farm: createInitialFarm(),
         counters: createDefaultCounters(),
+        majorImprovements: createDefaultMajorImprovements(),
+        extraBonus: 0,
         rounds: [],
         matches: []
       };
@@ -1486,8 +1658,92 @@
         return 4;
       }
 
-      function computeInitialAutoScore(farm, counters, rounds) {
-        var stats = calculateFarmStatsWithCounters(farm, counters);
+      function tierBonus357(count) {
+        if (count >= 7) return 3;
+        if (count >= 5) return 2;
+        if (count >= 3) return 1;
+        return 0;
+      }
+
+      function tierBonus245(count) {
+        if (count >= 5) return 3;
+        if (count >= 4) return 2;
+        if (count >= 2) return 1;
+        return 0;
+      }
+
+      function calculateMajorImprovementDetails(farm, rawMajors, rawExtraBonus) {
+        var majors = normalizeMajorImprovements(rawMajors);
+        var extraBonus = Math.floor(Number(rawExtraBonus) || 0);
+
+        var woodCount = 0;
+        var clayCount = 0;
+        var stoneCount = 0;
+        for (var i = 0; i < farm.length; i++) {
+          if (farm[i].type === "wood-house") woodCount++;
+          else if (farm[i].type === "clay-house") clayCount++;
+          else if (farm[i].type === "stone-house") stoneCount++;
+        }
+
+        var selectedCount = 0;
+        var basePoints = 0;
+        var cardBonusPoints = 0;
+        var perCard = {};
+
+        for (var k = 0; k < MAJOR_KEYS.length; k++) {
+          var key = MAJOR_KEYS[k];
+          var active = Boolean(majors[key]);
+          if (active) selectedCount++;
+
+          var pts = 0;
+          if (active) {
+            if (key === "stove_2" || key === "stove_3" || key === "hearth_4" || key === "hearth_5") {
+              pts = 1;
+              basePoints += 1;
+            } else if (key === "well") {
+              pts = 4;
+              basePoints += 4;
+            } else if (key === "bakehouse") {
+              pts = 2;
+              basePoints += 2;
+            } else if (key === "fireplace") {
+              pts = 3;
+              basePoints += 3;
+            } else if (key === "joinery") {
+              var bJoinery = tierBonus357(woodCount);
+              pts = 2 + bJoinery;
+              basePoints += 2;
+              cardBonusPoints += bJoinery;
+            } else if (key === "pottery") {
+              var bPottery = tierBonus357(clayCount);
+              pts = 2 + bPottery;
+              basePoints += 2;
+              cardBonusPoints += bPottery;
+            } else if (key === "basketry") {
+              var bBasketry = tierBonus245(stoneCount);
+              pts = 2 + bBasketry;
+              basePoints += 2;
+              cardBonusPoints += bBasketry;
+            }
+          }
+          perCard[key] = { active: active, points: pts };
+        }
+
+        var totalBonus = basePoints + cardBonusPoints + extraBonus;
+
+        return {
+          majors: majors,
+          selectedCount: selectedCount,
+          basePoints: basePoints,
+          cardBonusPoints: cardBonusPoints,
+          extraBonus: extraBonus,
+          totalBonus: totalBonus,
+          perCard: perCard
+        };
+      }
+
+      function computeInitialAutoScore(farm, counters, majors, extraBonus, rounds) {
+        var stats = calculateFarmStatsWithAll(farm, counters, majors, extraBonus);
         var roundSum = 0;
         if (Array.isArray(rounds)) {
           for (var i = 0; i < rounds.length; i++) {
@@ -1511,11 +1767,14 @@
       function getDefaultState() {
         var initFarm = createInitialFarm();
         var initCounters = createDefaultCounters();
+        var initMajors = createDefaultMajorImprovements();
         return {
           playerName: (currentUser && currentUser.name) || "プレイヤー",
-          score: computeInitialAutoScore(initFarm, initCounters, []),
+          score: computeInitialAutoScore(initFarm, initCounters, initMajors, 0, []),
           farm: initFarm,
           counters: initCounters,
+          majorImprovements: initMajors,
+          extraBonus: 0,
           rounds: [],
           matches: []
         };
@@ -1530,12 +1789,16 @@
             var parsed = JSON.parse(raw);
             var ensFarm = ensureFarm(parsed.farm);
             var normCnt = normalizeCounters(parsed.counters);
+            var normMajors = normalizeMajorImprovements(parsed.majorImprovements);
+            var extBonus = Math.floor(Number(parsed.extraBonus) || 0);
             var rds = Array.isArray(parsed.rounds) ? parsed.rounds : [];
             state = {
               playerName: parsed.playerName || (currentUser && currentUser.name) || "プレイヤー",
-              score: computeInitialAutoScore(ensFarm, normCnt, rds),
+              score: computeInitialAutoScore(ensFarm, normCnt, normMajors, extBonus, rds),
               farm: ensFarm,
               counters: normCnt,
+              majorImprovements: normMajors,
+              extraBonus: extBonus,
               rounds: rds,
               matches: Array.isArray(parsed.matches) ? parsed.matches : []
             };
@@ -1560,6 +1823,8 @@
           score: state.score,
           farm: state.farm,
           counters: state.counters,
+          majorImprovements: state.majorImprovements,
+          extraBonus: state.extraBonus,
           rounds: state.rounds
         })));
         if (undoStack.length > 30) {
@@ -1763,7 +2028,7 @@
         };
       }
 
-      function calculateFarmStatsWithCounters(farm, rawCounters) {
+      function calculateFarmStatsWithAll(farm, rawCounters, rawMajors, rawExtraBonus) {
         var woodCount = 0;
         var clayCount = 0;
         var stoneCount = 0;
@@ -1815,6 +2080,8 @@
         var cowPoints = scoreCowTable(cnt.cow);
 
         var emptyPoints = -emptyCount;
+        var majorDetails = calculateMajorImprovementDetails(farm, rawMajors, rawExtraBonus);
+
         var total =
           housePoints +
           fieldPoints +
@@ -1826,7 +2093,8 @@
           sheepPoints +
           boarPoints +
           cowPoints +
-          emptyPoints;
+          emptyPoints +
+          majorDetails.totalBonus;
 
         return {
           totalRooms: totalRooms,
@@ -1847,12 +2115,13 @@
           cowPoints: cowPoints,
           emptyCount: emptyCount,
           emptyPoints: emptyPoints,
+          majorDetails: majorDetails,
           total: total
         };
       }
 
       function calculateFarmStats(farm) {
-        return calculateFarmStatsWithCounters(farm, state.counters);
+        return calculateFarmStatsWithAll(farm, state.counters, state.majorImprovements, state.extraBonus);
       }
 
       function formatSignedPts(pts) {
@@ -1866,6 +2135,25 @@
         if (type === "field") return "field";
         if (isInClosedPasture) return "pasture";
         return "empty";
+      }
+
+      function renderMajorImprovementsUI(stats) {
+        var details = stats.majorDetails;
+        var btns = document.querySelectorAll("#majorCardsGrid .major-card-btn");
+        for (var i = 0; i < btns.length; i++) {
+          var key = btns[i].getAttribute("data-major");
+          var info = details.perCard[key];
+          var isSel = Boolean(info && info.active);
+          btns[i].classList.toggle("selected", isSel);
+          var statusEl = document.getElementById("majorStatus_" + key);
+          if (statusEl) {
+            statusEl.textContent = isSel ? ("獲得中 (" + formatSignedPts(info.points) + ")") : "未獲得";
+          }
+        }
+
+        document.getElementById("majorBonusSummaryBadge").textContent =
+          "選択: " + details.selectedCount + "個 / " + formatSignedPts(details.totalBonus);
+        document.getElementById("extraBonusInput").value = String(details.extraBonus);
       }
 
       function renderFarmBoard() {
@@ -1933,6 +2221,8 @@
         document.getElementById("cntValVeg").textContent = String(cnt.veg);
 
         var stats = calculateFarmStats(farm);
+        renderMajorImprovementsUI(stats);
+
         document.getElementById("statHouses").textContent = stats.totalRooms + "部屋 (" + formatSignedPts(stats.housePoints) + ")";
         document.getElementById("statFields").textContent = stats.fieldCount + "枚 (" + formatSignedPts(stats.fieldPoints) + ")";
         document.getElementById("statPastures").textContent = stats.pastureSpaceCount + "空間 (" + formatSignedPts(stats.pasturePoints) + ")";
@@ -1944,6 +2234,7 @@
         document.getElementById("statBoar").textContent = stats.counters.boar + "頭 (" + formatSignedPts(stats.boarPoints) + ")";
         document.getElementById("statCow").textContent = stats.counters.cow + "頭 (" + formatSignedPts(stats.cowPoints) + ")";
         document.getElementById("statEmpty").textContent = stats.emptyCount + "マス (" + formatSignedPts(stats.emptyPoints) + ")";
+        document.getElementById("statMajorBonus").textContent = stats.majorDetails.selectedCount + "個 (" + formatSignedPts(stats.majorDetails.totalBonus) + ")";
         document.getElementById("statBoardTotal").textContent = (stats.total >= 0 ? "+" : "") + stats.total + " 点";
 
         updateBoardScale();
@@ -2081,6 +2372,31 @@
         }
       }
 
+      document.getElementById("majorCardsGrid").addEventListener("click", function (e) {
+        var btn = e.target.closest(".major-card-btn");
+        if (!btn) return;
+        var key = btn.getAttribute("data-major");
+        if (!key || MAJOR_KEYS.indexOf(key) === -1) return;
+
+        pushUndo();
+        var nextMajors = normalizeMajorImprovements(state.majorImprovements);
+        nextMajors[key] = !nextMajors[key];
+        state.majorImprovements = nextMajors;
+        syncAutoScoreFromBoardAndRounds();
+        saveState();
+        renderCurrentPage();
+      });
+
+      document.getElementById("extraBonusInput").addEventListener("change", function (e) {
+        var val = Math.floor(Number(e.target.value) || 0);
+        if (val === state.extraBonus) return;
+        pushUndo();
+        state.extraBonus = val;
+        syncAutoScoreFromBoardAndRounds();
+        saveState();
+        renderCurrentPage();
+      });
+
       document.getElementById("belowCounterArea").addEventListener("click", function (e) {
         var btn = e.target.closest(".step-pm-btn");
         if (!btn) return;
@@ -2193,6 +2509,8 @@
           score: state.score,
           farm: state.farm,
           counters: state.counters,
+          majorImprovements: state.majorImprovements,
+          extraBonus: state.extraBonus,
           rounds: state.rounds
         }));
 
@@ -2246,6 +2564,8 @@
             score: state.score,
             farm: state.farm,
             counters: state.counters,
+            majorImprovements: state.majorImprovements,
+            extraBonus: state.extraBonus,
             rounds: state.rounds
           }));
 
@@ -2301,10 +2621,12 @@
       });
 
       document.getElementById("resetFarmBoardBtn").addEventListener("click", function () {
-        if (!confirm("盤面とカウンターを初期配置に戻しますか？")) return;
+        if (!confirm("盤面・カウンター・大きい進歩を初期状態に戻しますか？")) return;
         pushUndo();
         state.farm = createInitialFarm();
         state.counters = createDefaultCounters();
+        state.majorImprovements = createDefaultMajorImprovements();
+        state.extraBonus = 0;
         syncAutoScoreFromBoardAndRounds();
         saveState();
         renderCurrentPage();
@@ -2381,6 +2703,8 @@
         state.score = prev.score;
         state.farm = prev.farm;
         state.counters = normalizeCounters(prev.counters);
+        state.majorImprovements = normalizeMajorImprovements(prev.majorImprovements);
+        state.extraBonus = Math.floor(Number(prev.extraBonus) || 0);
         state.rounds = prev.rounds;
         saveState();
         renderCurrentPage();
@@ -2411,6 +2735,8 @@
           score: state.score,
           farm: JSON.parse(JSON.stringify(state.farm)),
           counters: normalizeCounters(state.counters),
+          majorImprovements: normalizeMajorImprovements(state.majorImprovements),
+          extraBonus: Math.floor(Number(state.extraBonus) || 0),
           rounds: JSON.parse(JSON.stringify(state.rounds))
         });
 
@@ -2435,8 +2761,10 @@
           state.playerName = target.playerName || state.playerName;
           state.farm = ensureFarm(JSON.parse(JSON.stringify(target.farm || createInitialFarm())));
           state.counters = normalizeCounters(target.counters);
+          state.majorImprovements = normalizeMajorImprovements(target.majorImprovements);
+          state.extraBonus = Math.floor(Number(target.extraBonus) || 0);
           state.rounds = JSON.parse(JSON.stringify(target.rounds || []));
-          state.score = typeof target.score === "number" ? target.score : computeInitialAutoScore(state.farm, state.counters, state.rounds);
+          state.score = typeof target.score === "number" ? target.score : computeInitialAutoScore(state.farm, state.counters, state.majorImprovements, state.extraBonus, state.rounds);
           saveState();
           setPage("score");
         } else if (action === "delete") {
