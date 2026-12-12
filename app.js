@@ -686,11 +686,6 @@
     renderCurrentPage();
   }
 
-  document.getElementById("resetFarmBoardBtn").addEventListener("click", function () {
-    if (!confirm("盤面・カウンター・大きい進歩・その他ボーナスを初期状態に戻しますか？")) return;
-    resetAllScoringInputs();
-  });
-
   document.getElementById("resetScoresBtn").addEventListener("click", function () {
     if (!confirm("盤面・カウンター・大きい進歩・その他ボーナスを初期状態に戻しますか？")) return;
     resetAllScoringInputs();
