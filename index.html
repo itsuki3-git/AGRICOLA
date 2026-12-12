@@ -1,0 +1,1419 @@
+<!DOCTYPE html>
+<html lang="ja" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>汎用ゲームスコアボード - ScoreMaster</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Noto Sans JP -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Noto Sans JP', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200 selection:bg-indigo-500 selection:text-white">
+
+    <!-- ヘッダー -->
+    <header class="sticky top-0 z-30 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+        <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white shadow-md shadow-indigo-500/20">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg tracking-tight leading-none">ScoreMaster</h1>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">汎用ゲーム得点計算ボード</p>
+                </div>
+            </div>
+
+            <!-- コントロールボタン群 -->
+            <div class="flex items-center gap-2">
+                <!-- 勝敗条件切り替え（高い方が勝ち / 低い方が勝ち） -->
+                <button id="toggleWinConditionBtn" onclick="toggleWinCondition()" title="順位判定ルールを切り替え" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 flex items-center gap-1.5 transition active:scale-95">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-indigo-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 16 4 4 4-4"/><path d="M7 20V4"/><path d="m21 8-4-4-4 4"/><path d="M17 4v16"/></svg>
+                    <span id="winConditionLabel">高得点勝利</span>
+                </button>
+
+                <!-- テーマ切り替え -->
+                <button onclick="toggleTheme()" title="ダーク/ライトモード切替" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition active:scale-95">
+                    <!-- Sun icon (shown in dark mode) -->
+                    <svg id="sunIcon" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 hidden dark:block text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+                    <!-- Moon icon (shown in light mode) -->
+                    <svg id="moonIcon" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 block dark:hidden text-slate-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+                </button>
+
+                <!-- ユーザー認証ステータス / ログインボタン -->
+                <div id="authHeaderArea" class="flex items-center gap-2 pl-1 border-l border-slate-200 dark:border-slate-800">
+                    <!-- JSで動的に描画（ログインボタン or ユーザー情報＆ログアウトボタン） -->
+                    <button onclick="openAuthModal()" class="px-3 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm flex items-center gap-1.5 transition active:scale-95">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+                        <span>ログイン</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- メインコンテンツ -->
+    <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-6 space-y-6">
+
+        <!-- アクションバー -->
+        <div class="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-slate-900 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+            <div class="flex flex-wrap items-center gap-2">
+                <button onclick="openAddPlayerModal()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm flex items-center gap-1.5 shadow-sm shadow-indigo-600/20 transition active:scale-95">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/></svg>
+                    プレイヤー追加
+                </button>
+                <button onclick="openRoundEntryModal()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm flex items-center gap-1.5 shadow-sm shadow-emerald-600/20 transition active:scale-95">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                    ラウンド一括入力
+                </button>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <button onclick="undoLastAction()" id="undoBtn" disabled class="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 disabled:opacity-40 disabled:pointer-events-none dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-medium text-sm flex items-center gap-1.5 transition active:scale-95" title="直前の得点操作を取り消す">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
+                    <span class="hidden sm:inline">元に戻す</span>
+                </button>
+                <button onclick="openResetModal()" class="px-3.5 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/50 dark:hover:bg-rose-900/60 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-900/50 font-medium text-sm flex items-center gap-1.5 transition active:scale-95">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+                    リセット
+                </button>
+            </div>
+        </div>
+
+        <!-- プレイヤーカード一覧（グリッド） -->
+        <section>
+            <div class="flex items-center justify-between mb-3 px-1">
+                <h2 class="text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-2">
+                    <span>スコアボード</span>
+                    <span id="playerCountBadge" class="px-2 py-0.5 text-xs rounded-full bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300">0人</span>
+                </h2>
+                <button onclick="toggleSortOrder()" id="sortOrderBtn" class="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1">
+                    <span id="sortOrderLabel">登録順で表示中</span>
+                </button>
+            </div>
+
+            <!-- カードコンテナ -->
+            <div id="playersGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <!-- JSで動的に生成 -->
+            </div>
+
+            <!-- プレイヤー0人の時のエンプティステート -->
+            <div id="emptyPlayersState" class="hidden text-center py-14 px-4 bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700">
+                <div class="w-12 h-12 rounded-full bg-slate-100 dark:bg-slate-800 mx-auto flex items-center justify-center text-slate-400 mb-3">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/></svg>
+                </div>
+                <p class="font-semibold text-slate-700 dark:text-slate-300">プレイヤーがいません</p>
+                <p class="text-sm text-slate-500 dark:text-slate-400 mt-1 mb-4">「プレイヤー追加」ボタンから参加者を登録しましょう</p>
+                <button onclick="openAddPlayerModal()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition">
+                    最初のプレイヤーを追加
+                </button>
+            </div>
+        </section>
+
+        <!-- ラウンド・操作履歴セクション -->
+        <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+            <div class="px-4 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-indigo-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                    <h2 class="font-bold text-sm">スコア履歴・ラウンド記録</h2>
+                    <span id="historyCountBadge" class="px-2 py-0.5 text-xs rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">0件</span>
+                </div>
+                <button onclick="clearHistoryOnly()" id="clearHistoryBtn" class="text-xs text-slate-400 hover:text-rose-500 transition hidden">
+                    履歴のみクリア
+                </button>
+            </div>
+
+            <div class="max-h-80 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/80" id="historyList">
+                <!-- JSで動的に生成 -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- フッター -->
+    <footer id="storageStatusFooter" class="py-4 text-center text-xs text-slate-400 dark:text-slate-500 flex items-center justify-center gap-1.5">
+        <span class="w-2 h-2 rounded-full bg-slate-400"></span>
+        <span>ゲストモード：データはブラウザに自動保存されます</span>
+    </footer>
+
+    <!-- ========================================== -->
+    <!-- カスタムモーダル群 (alert/confirmは使用しない) -->
+    <!-- ========================================== -->
+
+    <!-- 0. ログイン・新規登録モーダル -->
+    <div id="authModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+        <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl p-6 space-y-5">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h3 class="text-lg font-bold">アカウントログイン / 登録</h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">ログインするとスコアや履歴がクラウドに自動同期されます</p>
+                </div>
+                <button onclick="closeModal('authModal')" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            </div>
+
+            <!-- Googleログインボタン -->
+            <button onclick="handleGoogleLogin()" class="w-full py-2.5 px-4 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700/80 font-semibold text-sm flex items-center justify-center gap-2.5 shadow-sm transition active:scale-95">
+                <svg class="w-4 h-4" viewBox="0 0 24 24">
+                    <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
+                    <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/>
+                    <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/>
+                    <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/>
+                </svg>
+                <span>Googleアカウントでログイン</span>
+            </button>
+
+            <div class="relative flex py-1 items-center">
+                <div class="flex-grow border-t border-slate-200 dark:border-slate-800"></div>
+                <span class="flex-shrink mx-3 text-xs text-slate-400">またはメールアドレスで</span>
+                <div class="flex-grow border-t border-slate-200 dark:border-slate-800"></div>
+            </div>
+
+            <!-- タブ切り替え（ログイン / 新規登録） -->
+            <div class="grid grid-cols-2 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">
+                <button id="authTabLogin" onclick="switchAuthTab('login')" class="py-2 rounded-lg bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm transition">
+                    ログイン
+                </button>
+                <button id="authTabRegister" onclick="switchAuthTab('register')" class="py-2 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition">
+                    新規アカウント登録
+                </button>
+            </div>
+
+            <!-- メール・パスワードフォーム -->
+            <form onsubmit="handleEmailAuth(event)" class="space-y-3">
+                <div id="authDisplayNameField" class="hidden">
+                    <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">ユーザー名（表示名）</label>
+                    <input type="text" id="authNameInput" placeholder="例: ボードゲーム好き" maxlength="20" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">メールアドレス</label>
+                    <input type="email" id="authEmailInput" required placeholder="name@example.com" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">パスワード（6文字以上）</label>
+                    <input type="password" id="authPasswordInput" required minlength="6" placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm">
+                </div>
+                <p id="authErrorMsg" class="text-xs text-rose-500 font-medium hidden"></p>
+                <button type="submit" id="authSubmitBtn" class="w-full py-2.5 rounded-xl text-sm font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition active:scale-95">
+                    ログインする
+                </button>
+            </form>
+
+            <div class="pt-1 border-t border-slate-100 dark:border-slate-800 flex justify-between items-center">
+                <button onclick="closeModal('authModal')" class="text-xs text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 underline">
+                    ゲスト（ログインなし）のまま続ける
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 0.5. ゲストデータ引き継ぎ確認モーダル -->
+    <div id="mergeDataModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+        <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl p-6 space-y-4">
+            <div class="flex items-center gap-3 text-indigo-500">
+                <div class="w-10 h-10 rounded-full bg-indigo-100 dark:bg-indigo-950 flex items-center justify-center shrink-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                </div>
+                <div>
+                    <h3 class="text-lg font-bold text-slate-900 dark:text-white">ゲストデータの引き継ぎ</h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">ログイン前に記録していたスコアが見つかりました</p>
+                </div>
+            </div>
+            <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                ゲストとして記録していた現在のスコアボードを、ログインしたアカウントのクラウドデータに上書き保存しますか？
+            </p>
+            <div class="space-y-2 pt-1">
+                <button onclick="resolveGuestDataMerge(true)" class="w-full py-2.5 px-4 rounded-xl text-sm font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition">
+                    ゲストのスコアをクラウドへ引き継ぐ
+                </button>
+                <button onclick="resolveGuestDataMerge(false)" class="w-full py-2.5 px-4 rounded-xl text-sm font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">
+                    引き継がない（クラウドのデータを読み込む）
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 1. プレイヤー追加モーダル -->
+    <div id="addPlayerModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+        <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl p-6 space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-bold">プレイヤーを追加</h3>
+                <button onclick="closeModal('addPlayerModal')" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">プレイヤー名</label>
+                <input type="text" id="newPlayerNameInput" placeholder="例: プレイヤー1、たろう" maxlength="20" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-base">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">初期スコア</label>
+                <input type="number" id="newPlayerInitialScoreInput" value="0" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-base">
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button onclick="closeModal('addPlayerModal')" class="px-4 py-2.5 rounded-xl text-sm font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition">キャンセル</button>
+                <button onclick="confirmAddPlayer()" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition">追加する</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. 任意得点入力モーダル（個別） -->
+    <div id="customScoreModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+        <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl p-6 space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-bold"><span id="customScorePlayerName" class="text-indigo-500"></span> の得点入力</h3>
+                <button onclick="closeModal('customScoreModal')" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">加算・減算する数値（マイナスも可）</label>
+                <input type="number" id="customScoreValueInput" placeholder="例: 25 や -15" class="w-full px-3.5 py-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-xl font-bold text-center">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">メモ（任意）</label>
+                <input type="text" id="customScoreMemoInput" placeholder="例: ボーナス点、ペナルティ" maxlength="30" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm">
+            </div>
+            <div class="grid grid-cols-2 gap-2.5 pt-2">
+                <button onclick="applyCustomScore('add')" class="py-2.5 rounded-xl text-sm font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition">
+                    得点を加算 (+/-)
+                </button>
+                <button onclick="applyCustomScore('set')" class="py-2.5 rounded-xl text-sm font-semibold bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 transition">
+                    この値に上書き
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. ラウンド一括入力モーダル -->
+    <div id="roundEntryModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+        <div class="bg-white dark:bg-slate-900 w-full max-w-lg rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl p-6 flex flex-col max-h-[90vh]">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
+                <div>
+                    <h3 class="text-lg font-bold">ラウンド一括スコア入力</h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">全プレイヤーの今ラウンド獲得点をまとめて記録します</p>
+                </div>
+                <button onclick="closeModal('roundEntryModal')" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            </div>
+
+            <div class="my-3">
+                <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">ラウンド名・メモ</label>
+                <input type="text" id="roundNameInput" placeholder="例: ラウンド 1" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm">
+            </div>
+
+            <div id="roundPlayersInputs" class="flex-1 overflow-y-auto space-y-2.5 pr-1 my-1">
+                <!-- JSで動的に生成 -->
+            </div>
+
+            <div class="flex justify-end gap-2 pt-4 border-t border-slate-200 dark:border-slate-800 mt-3">
+                <button onclick="closeModal('roundEntryModal')" class="px-4 py-2.5 rounded-xl text-sm font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition">キャンセル</button>
+                <button onclick="confirmRoundEntry()" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition">一括加算する</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. リセット確認モーダル -->
+    <div id="resetModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+        <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl p-6 space-y-4">
+            <div class="flex items-center gap-3 text-rose-500">
+                <div class="w-10 h-10 rounded-full bg-rose-100 dark:bg-rose-950 flex items-center justify-center shrink-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                </div>
+                <div>
+                    <h3 class="text-lg font-bold text-slate-900 dark:text-white">ゲームのリセット</h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">リセット方法を選択してください</p>
+                </div>
+            </div>
+
+            <div class="space-y-2.5 pt-1">
+                <button onclick="executeReset('scoresOnly')" class="w-full text-left p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-indigo-500 dark:hover:border-indigo-500 bg-slate-50 dark:bg-slate-800/60 transition">
+                    <div class="font-bold text-sm text-slate-800 dark:text-slate-100">スコアと履歴のみリセット（推奨）</div>
+                    <div class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">プレイヤー名を残したまま、全員の得点を0点に戻します</div>
+                </button>
+                <button onclick="executeReset('all')" class="w-full text-left p-3.5 rounded-xl border border-rose-200 dark:border-rose-900/50 hover:border-rose-500 bg-rose-50/50 dark:bg-rose-950/30 transition">
+                    <div class="font-bold text-sm text-rose-600 dark:text-rose-400">すべて初期化（プレイヤーも削除）</div>
+                    <div class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">初期状態のプレイヤー構成に戻し、すべての記録を削除します</div>
+                </button>
+            </div>
+
+            <div class="flex justify-end pt-2">
+                <button onclick="closeModal('resetModal')" class="px-4 py-2 rounded-xl text-sm font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition">キャンセル</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 5. プレイヤー削除確認モーダル -->
+    <div id="deletePlayerModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+        <div class="bg-white dark:bg-slate-900 w-full max-w-sm rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl p-6 space-y-4">
+            <h3 class="text-lg font-bold">プレイヤーの削除</h3>
+            <p class="text-sm text-slate-600 dark:text-slate-300">
+                「<span id="deletePlayerTargetName" class="font-bold text-rose-500"></span>」をスコアボードから削除しますか？
+            </p>
+            <div class="flex justify-end gap-2 pt-2">
+                <button onclick="closeModal('deletePlayerModal')" class="px-4 py-2 rounded-xl text-sm font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition">キャンセル</button>
+                <button onclick="confirmDeletePlayer()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-rose-600 hover:bg-rose-700 text-white transition">削除する</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- トースト通知 -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Firebase SDK & アプリケーションロジック -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import {
+            getAuth,
+            onAuthStateChanged,
+            signInWithEmailAndPassword,
+            createUserWithEmailAndPassword,
+            updateProfile,
+            GoogleAuthProvider,
+            signInWithPopup,
+            signInWithCustomToken,
+            signOut
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import {
+            getFirestore,
+            doc,
+            getDoc,
+            setDoc,
+            onSnapshot
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // ==========================================
+        // Firebase 初期化 & 認証・同期ステート
+        // ==========================================
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        let firebaseConfig = null;
+        try {
+            if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+                firebaseConfig = JSON.parse(__firebase_config);
+            }
+        } catch (e) {
+            console.warn('Firebase設定の解析に失敗しました:', e);
+        }
+
+        let app = null;
+        let auth = null;
+        let db = null;
+        let currentUser = null; // null = ゲストモード, Userオブジェクト = ログイン中
+        let unsubscribeSnapshot = null;
+        let isApplyingRemoteUpdate = false;
+        let authTabMode = 'login'; // 'login' | 'register'
+        let pendingGuestData = null;
+
+        if (firebaseConfig) {
+            try {
+                app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+            } catch (e) {
+                console.error('Firebase初期化エラー:', e);
+            }
+        }
+
+        // ==========================================
+        // 状態管理 & 定数
+        // ==========================================
+        const STORAGE_KEY = 'scoremaster_app_state_v1';
+        const GUEST_BACKUP_KEY = 'scoremaster_guest_backup_v1';
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (e) {
+                console.error('データの保存に失敗しました:', e);
+                showToast('データの保存に失敗しました', 'error');
+            }
+        }
+
+        function pushUndoSnapshot() {
+            // 現在のplayersとhistoryとroundCountのディープコピーを保存（最大20件）
+            const snapshot = JSON.stringify({
+                players: state.players,
+                history: state.history,
+                roundCount: state.roundCount
+            });
+            undoStack.push(snapshot);
+            if (undoStack.length > 20) undoStack.shift();
+            updateUndoButton();
+        }
+
+        function undoLastAction() {
+            if (undoStack.length === 0) return;
+            const prev = JSON.parse(undoStack.pop());
+            state.players = prev.players;
+            state.history = prev.history;
+            state.roundCount = prev.roundCount;
+            saveState();
+            renderAll();
+            updateUndoButton();
+            showToast('直前の操作を取り消しました');
+        }
+
+        function updateUndoButton() {
+            const btn = document.getElementById('undoBtn');
+            btn.disabled = undoStack.length === 0;
+        }
+
+        function generateId() {
+            return 'p_' + Date.now().toString(36) + Math.random().toString(36).substring(2, 6);
+        }
+
+        // ==========================================
+        // 初期化 & ストレージ保存・読込（ゲスト / クラウド両対応）
+        // ==========================================
+        async function initApp() {
+            // まずローカルストレージから読み込み（ゲスト初期表示用）
+            loadLocalGuestState();
+            applyTheme(state.theme);
+            renderAll();
+            updateAuthUI();
+
+            // Firebaseが利用可能な場合は認証監視を開始
+            if (auth) {
+                // カスタムトークンが環境から渡されている場合は自動サインインを試行
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    try {
+                        await signInWithCustomToken(auth, __initial_auth_token);
+                    } catch (e) {
+                        console.warn('カスタムトークン認証スキップ:', e);
+                    }
+                }
+
+                onAuthStateChanged(auth, async (user) => {
+                    if (user && !user.isAnonymous) {
+                        await handleUserLoggedIn(user);
+                    } else if (user && user.isAnonymous) {
+                        // 環境提供の匿名ユーザーの場合もUIDベースでクラウド保存可能にする
+                        await handleUserLoggedIn(user);
+                    } else {
+                        handleUserLoggedOut();
+                    }
+                });
+            }
+        }
+
+        function loadLocalGuestState() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    state = { ...state, ...parsed };
+                } else {
+                    state.players = [
+                        { id: generateId(), name: 'プレイヤー 1', score: 0, colorIdx: 0 },
+                        { id: generateId(), name: 'プレイヤー 2', score: 0, colorIdx: 1 }
+                    ];
+                }
+            } catch (e) {
+                console.error('ローカルデータの読み込みに失敗しました:', e);
+            }
+        }
+
+        // ログイン完了時の処理（ゲストデータの引き継ぎ判定＆クラウド購読開始）
+        async function handleUserLoggedIn(user) {
+            const wasGuest = !currentUser;
+            currentUser = user;
+            updateAuthUI();
+
+            // ゲスト時に操作された有意義なデータがあるか確認
+            const hasActiveGuestData = wasGuest && (
+                state.history.length > 0 ||
+                state.players.some(p => p.score !== 0) ||
+                state.players.length > 2
+            );
+
+            if (hasActiveGuestData && db) {
+                // クラウド側に既存データがあるかチェック
+                try {
+                    const docRef = getUserScoreDocRef(user.uid);
+                    const snap = await getDoc(docRef);
+                    if (snap.exists()) {
+                        // クラウドにもデータがある場合はユーザーに引き継ぎ確認モーダルを表示
+                        pendingGuestData = JSON.parse(JSON.stringify(state));
+                        openModal('mergeDataModal');
+                        return;
+                    } else {
+                        // クラウドが空なら自動的にゲストデータをクラウドへ初回保存
+                        await saveStateToCloud();
+                        showToast('ゲストのスコアデータをクラウドに保存しました');
+                    }
+                } catch (e) {
+                    console.error('クラウドデータ確認エラー:', e);
+                }
+            }
+
+            subscribeToCloudState(user.uid);
+        }
+
+        // ゲストデータ引き継ぎモーダルの選択結果処理
+        window.resolveGuestDataMerge = async function(shouldOverwriteCloud) {
+            closeModal('mergeDataModal');
+            if (!currentUser) return;
+
+            if (shouldOverwriteCloud && pendingGuestData) {
+                state = pendingGuestData;
+                pendingGuestData = null;
+                await saveStateToCloud();
+                renderAll();
+                showToast('ゲストデータをクラウドに引き継ぎました');
+            } else {
+                pendingGuestData = null;
+                showToast('クラウドのデータを読み込みました');
+            }
+
+            subscribeToCloudState(currentUser.uid);
+        };
+
+        // ログアウト完了時の処理
+        function handleUserLoggedOut() {
+            if (unsubscribeSnapshot) {
+                unsubscribeSnapshot();
+                unsubscribeSnapshot = null;
+            }
+            currentUser = null;
+            undoStack = [];
+            updateUndoButton();
+            loadLocalGuestState();
+            applyTheme(state.theme);
+            renderAll();
+            updateAuthUI();
+        }
+
+        // Firestore ドキュメント参照（Strict Path Rule準拠: /artifacts/{appId}/users/{userId}/scoreboard/main）
+        function getUserScoreDocRef(uid) {
+            return doc(db, 'artifacts', appId, 'users', uid, 'scoreboard', 'main');
+        }
+
+        // リアルタイムクラウド同期購読
+        function subscribeToCloudState(uid) {
+            if (!db || !uid) return;
+            if (unsubscribeSnapshot) unsubscribeSnapshot();
+
+            const docRef = getUserScoreDocRef(uid);
+            unsubscribeSnapshot = onSnapshot(docRef, (docSnap) => {
+                if (docSnap.exists()) {
+                    const cloudData = docSnap.data();
+                    isApplyingRemoteUpdate = true;
+                    state = {
+                        players: Array.isArray(cloudData.players) ? cloudData.players : [],
+                        history: Array.isArray(cloudData.history) ? cloudData.history : [],
+                        winCondition: cloudData.winCondition || 'high',
+                        sortByRank: Boolean(cloudData.sortByRank),
+                        roundCount: Number(cloudData.roundCount) || 1,
+                        theme: cloudData.theme || state.theme
+                    };
+                    applyTheme(state.theme);
+                    renderAll();
+                    isApplyingRemoteUpdate = false;
+                } else {
+                    // ドキュメント未作成時は現在の初期状態をクラウドに保存
+                    saveStateToCloud();
+                }
+            }, (error) => {
+                console.error('クラウド同期エラー:', error);
+                showToast('クラウドとの同期中にエラーが発生しました', 'error');
+            });
+        }
+
+        async function saveStateToCloud() {
+            if (!db || !currentUser || isApplyingRemoteUpdate) return;
+            try {
+                const docRef = getUserScoreDocRef(currentUser.uid);
+                await setDoc(docRef, {
+                    players: state.players,
+                    history: state.history,
+                    winCondition: state.winCondition,
+                    sortByRank: state.sortByRank,
+                    roundCount: state.roundCount,
+                    theme: state.theme,
+                    updatedAt: new Date().toISOString()
+                });
+            } catch (e) {
+                console.error('クラウド保存エラー:', e);
+                showToast('クラウドへの保存に失敗しました', 'error');
+            }
+        }
+
+        function saveState() {
+            if (currentUser && db) {
+                // ログイン中はFirestoreへ自動保存
+                saveStateToCloud();
+            } else {
+                // ゲスト時はローカルストレージへ保存
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+                } catch (e) {
+                    console.error('データの保存に失敗しました:', e);
+                    showToast('データの保存に失敗しました', 'error');
+                }
+            }
+        }
+
+        // ==========================================
+        // 認証UI & イベントハンドラ
+        // ==========================================
+        function updateAuthUI() {
+            const headerArea = document.getElementById('authHeaderArea');
+            const footer = document.getElementById('storageStatusFooter');
+
+            if (currentUser && !currentUser.isAnonymous) {
+                const displayName = currentUser.displayName || currentUser.email || 'ログインユーザー';
+                const initial = displayName.charAt(0).toUpperCase();
+
+                headerArea.innerHTML = `
+                    <div class="flex items-center gap-2">
+                        <div class="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/60">
+                            <span class="w-5 h-5 rounded-full bg-emerald-600 text-white text-[11px] font-bold flex items-center justify-center shrink-0">${escapeHtml(initial)}</span>
+                            <span class="text-xs font-semibold text-emerald-800 dark:text-emerald-300 max-w-[120px] truncate" title="${escapeHtml(displayName)}">${escapeHtml(displayName)}</span>
+                        </div>
+                        <button onclick="handleLogout()" title="ログアウト" class="px-2.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-rose-100 dark:bg-slate-800 dark:hover:bg-rose-950/60 text-slate-700 hover:text-rose-600 dark:text-slate-200 dark:hover:text-rose-400 flex items-center gap-1 transition active:scale-95">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                            <span class="hidden md:inline">ログアウト</span>
+                        </button>
+                    </div>
+                `;
+
+                footer.innerHTML = `
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <span>クラウド同期中（${escapeHtml(displayName)}）：別端末でも続きから遊べます</span>
+                `;
+            } else {
+                headerArea.innerHTML = `
+                    <button onclick="openAuthModal()" class="px-3 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm flex items-center gap-1.5 transition active:scale-95">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+                        <span>ログイン</span>
+                    </button>
+                `;
+
+                footer.innerHTML = `
+                    <span class="w-2 h-2 rounded-full bg-slate-400"></span>
+                    <span>ゲストモード：データはブラウザに自動保存されます</span>
+                `;
+            }
+        }
+
+        window.openAuthModal = function() {
+            if (!auth) {
+                showToast('現在クラウド認証設定が読み込まれていません（ゲストモードで利用可能です）', 'error');
+                return;
+            }
+            document.getElementById('authErrorMsg').classList.add('hidden');
+            switchAuthTab('login');
+            openModal('authModal');
+        };
+
+        window.switchAuthTab = function(mode) {
+            authTabMode = mode;
+            const loginTab = document.getElementById('authTabLogin');
+            const regTab = document.getElementById('authTabRegister');
+            const nameField = document.getElementById('authDisplayNameField');
+            const submitBtn = document.getElementById('authSubmitBtn');
+            const errMsg = document.getElementById('authErrorMsg');
+
+            errMsg.classList.add('hidden');
+
+            if (mode === 'login') {
+                loginTab.className = 'py-2 rounded-lg bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm transition';
+                regTab.className = 'py-2 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition';
+                nameField.classList.add('hidden');
+                submitBtn.textContent = 'ログインする';
+            } else {
+                regTab.className = 'py-2 rounded-lg bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm transition';
+                loginTab.className = 'py-2 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition';
+                nameField.classList.remove('hidden');
+                submitBtn.textContent = 'アカウントを作成して開始';
+            }
+        };
+
+        window.handleGoogleLogin = async function() {
+            if (!auth) return;
+            const errMsg = document.getElementById('authErrorMsg');
+            errMsg.classList.add('hidden');
+            try {
+                const provider = new GoogleAuthProvider();
+                await signInWithPopup(auth, provider);
+                closeModal('authModal');
+                showToast('Googleアカウントでログインしました');
+            } catch (error) {
+                console.error('Googleログインエラー:', error);
+                errMsg.textContent = formatAuthError(error.code);
+                errMsg.classList.remove('hidden');
+            }
+        };
+
+        window.handleEmailAuth = async function(event) {
+            event.preventDefault();
+            if (!auth) return;
+
+            const email = document.getElementById('authEmailInput').value.trim();
+            const password = document.getElementById('authPasswordInput').value;
+            const displayName = document.getElementById('authNameInput').value.trim();
+            const errMsg = document.getElementById('authErrorMsg');
+            const submitBtn = document.getElementById('authSubmitBtn');
+
+            errMsg.classList.add('hidden');
+            submitBtn.disabled = true;
+
+            try {
+                if (authTabMode === 'login') {
+                    await signInWithEmailAndPassword(auth, email, password);
+                    closeModal('authModal');
+                    showToast('ログインしました');
+                } else {
+                    const cred = await createUserWithEmailAndPassword(auth, email, password);
+                    if (displayName) {
+                        await updateProfile(cred.user, { displayName });
+                    }
+                    closeModal('authModal');
+                    updateAuthUI();
+                    showToast('アカウントを作成しました');
+                }
+            } catch (error) {
+                console.error('メール認証エラー:', error);
+                errMsg.textContent = formatAuthError(error.code);
+                errMsg.classList.remove('hidden');
+            } finally {
+                submitBtn.disabled = false;
+            }
+        };
+
+        window.handleLogout = async function() {
+            if (!auth) return;
+            try {
+                await signOut(auth);
+                showToast('ログアウトしました（ゲストモードへ切替）');
+            } catch (error) {
+                console.error('ログアウトエラー:', error);
+                showToast('ログアウトに失敗しました', 'error');
+            }
+        };
+
+        function formatAuthError(code) {
+            switch (code) {
+                case 'auth/invalid-email':
+                    return 'メールアドレスの形式が正しくありません。';
+                case 'auth/user-disabled':
+                    return 'このアカウントは無効化されています。';
+                case 'auth/user-not-found':
+                case 'auth/wrong-password':
+                case 'auth/invalid-credential':
+                    return 'メールアドレスまたはパスワードが間違っています。';
+                case 'auth/email-already-in-use':
+                    return 'このメールアドレスは既に登録されています。';
+                case 'auth/weak-password':
+                    return 'パスワードは6文字以上で設定してください。';
+                case 'auth/popup-closed-by-user':
+                    return 'ログインウィンドウが閉じられました。';
+                default:
+                    return '認証処理に失敗しました。入力内容を確認して再度お試しください。';
+            }
+        }
+
+        function toggleWinCondition() {
+            state.winCondition = state.winCondition === 'high' ? 'low' : 'high';
+            saveState();
+            renderAll();
+            showToast(state.winCondition === 'high' ? '判定ルール: 高得点が1位' : '判定ルール: 低得点が1位');
+        }
+
+        function toggleSortOrder() {
+            state.sortByRank = !state.sortByRank;
+            saveState();
+            renderAll();
+        }
+
+        // ==========================================
+        // 順位計算ロジック
+        // ==========================================
+        function calculateRanks() {
+            if (state.players.length === 0) return {};
+            const sorted = [...state.players].sort((a, b) => {
+                return state.winCondition === 'high' ? b.score - a.score : a.score - b.score;
+            });
+
+            const ranks = {};
+            let currentRank = 1;
+            for (let i = 0; i < sorted.length; i++) {
+                if (i > 0 && sorted[i].score !== sorted[i - 1].score) {
+                    currentRank = i + 1;
+                }
+                ranks[sorted[i].id] = currentRank;
+            }
+            return ranks;
+        }
+
+        // ==========================================
+        // 得点操作 & プレイヤー管理
+        // ==========================================
+        function updateScore(playerId, delta, memo = '') {
+            if (delta === 0) return;
+            const player = state.players.find(p => p.id === playerId);
+            if (!player) return;
+
+            pushUndoSnapshot();
+            player.score += delta;
+
+            // 履歴追加
+            const sign = delta > 0 ? '+' : '';
+            state.history.unshift({
+                id: generateId(),
+                type: 'single',
+                timestamp: formatTime(new Date()),
+                title: `${player.name}: ${sign}${delta}点`,
+                detail: memo ? `${memo}（合計: ${player.score}点）` : `合計: ${player.score}点`,
+                delta: delta
+            });
+
+            saveState();
+            renderAll();
+        }
+
+        function openCustomScoreModal(playerId) {
+            const player = state.players.find(p => p.id === playerId);
+            if (!player) return;
+
+            activeCustomPlayerId = playerId;
+            document.getElementById('customScorePlayerName').textContent = player.name;
+            document.getElementById('customScoreValueInput').value = '';
+            document.getElementById('customScoreMemoInput').value = '';
+            openModal('customScoreModal');
+            setTimeout(() => document.getElementById('customScoreValueInput').focus(), 50);
+        }
+
+        function applyCustomScore(mode) {
+            const valStr = document.getElementById('customScoreValueInput').value.trim();
+            const memo = document.getElementById('customScoreMemoInput').value.trim();
+            const val = parseInt(valStr, 10);
+
+            if (isNaN(val)) {
+                showToast('有効な数値を入力してください', 'error');
+                return;
+            }
+
+            const player = state.players.find(p => p.id === activeCustomPlayerId);
+            if (!player) return;
+
+            if (mode === 'add') {
+                updateScore(player.id, val, memo);
+            } else if (mode === 'set') {
+                pushUndoSnapshot();
+                const oldScore = player.score;
+                player.score = val;
+                state.history.unshift({
+                    id: generateId(),
+                    type: 'set',
+                    timestamp: formatTime(new Date()),
+                    title: `${player.name}: ${val}点に変更`,
+                    detail: memo ? `${memo}（変更前: ${oldScore}点）` : `変更前: ${oldScore}点`,
+                    delta: val - oldScore
+                });
+                saveState();
+                renderAll();
+            }
+
+            closeModal('customScoreModal');
+        }
+
+        // プレイヤー名のインライン編集
+        function updatePlayerName(playerId, newName) {
+            const trimmed = newName.trim();
+            const player = state.players.find(p => p.id === playerId);
+            if (!player) return;
+
+            if (!trimmed) {
+                renderAll(); // 空欄の場合は元に戻す
+                return;
+            }
+            if (player.name !== trimmed) {
+                player.name = trimmed;
+                saveState();
+                renderAll();
+            }
+        }
+
+        // プレイヤー追加
+        function openAddPlayerModal() {
+            const nextNum = state.players.length + 1;
+            const input = document.getElementById('newPlayerNameInput');
+            input.value = `プレイヤー ${nextNum}`;
+            document.getElementById('newPlayerInitialScoreInput').value = 0;
+            openModal('addPlayerModal');
+            setTimeout(() => {
+                input.focus();
+                input.select();
+            }, 50);
+        }
+
+        function confirmAddPlayer() {
+            const nameInput = document.getElementById('newPlayerNameInput');
+            const scoreInput = document.getElementById('newPlayerInitialScoreInput');
+            const name = nameInput.value.trim() || `プレイヤー ${state.players.length + 1}`;
+            const initScore = parseInt(scoreInput.value, 10) || 0;
+
+            pushUndoSnapshot();
+            const colorIdx = state.players.length % PLAYER_COLORS.length;
+            state.players.push({
+                id: generateId(),
+                name: name,
+                score: initScore,
+                colorIdx: colorIdx
+            });
+
+            saveState();
+            renderAll();
+            closeModal('addPlayerModal');
+            showToast(`${name} を追加しました`);
+        }
+
+        // プレイヤー削除
+        function openDeletePlayerModal(playerId) {
+            const player = state.players.find(p => p.id === playerId);
+            if (!player) return;
+            activeDeletePlayerId = playerId;
+            document.getElementById('deletePlayerTargetName').textContent = player.name;
+            openModal('deletePlayerModal');
+        }
+
+        function confirmDeletePlayer() {
+            if (!activeDeletePlayerId) return;
+            const player = state.players.find(p => p.id === activeDeletePlayerId);
+            pushUndoSnapshot();
+            state.players = state.players.filter(p => p.id !== activeDeletePlayerId);
+            saveState();
+            renderAll();
+            closeModal('deletePlayerModal');
+            if (player) showToast(`${player.name} を削除しました`);
+        }
+
+        // ==========================================
+        // ラウンド一括入力
+        // ==========================================
+        function openRoundEntryModal() {
+            if (state.players.length === 0) {
+                showToast('先にプレイヤーを追加してください', 'error');
+                return;
+            }
+
+            document.getElementById('roundNameInput').value = `ラウンド ${state.roundCount}`;
+            const container = document.getElementById('roundPlayersInputs');
+            container.innerHTML = '';
+
+            state.players.forEach(player => {
+                const color = PLAYER_COLORS[player.colorIdx % PLAYER_COLORS.length];
+                const row = document.createElement('div');
+                row.className = 'flex items-center justify-between gap-3 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700/70';
+                row.innerHTML = `
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <span class="w-3 h-3 rounded-full ${color.bg} shrink-0"></span>
+                        <span class="font-semibold text-sm truncate">${escapeHtml(player.name)}</span>
+                        <span class="text-xs text-slate-400 shrink-0">(現在: ${player.score})</span>
+                    </div>
+                    <input type="number" data-player-id="${player.id}" placeholder="0" class="round-score-input w-24 px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 text-right font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                `;
+                container.appendChild(row);
+            });
+
+            openModal('roundEntryModal');
+            const firstInput = container.querySelector('input');
+            if (firstInput) setTimeout(() => firstInput.focus(), 50);
+        }
+
+        function confirmRoundEntry() {
+            const roundName = document.getElementById('roundNameInput').value.trim() || `ラウンド ${state.roundCount}`;
+            const inputs = document.querySelectorAll('.round-score-input');
+            const changes = [];
+
+            inputs.forEach(input => {
+                const pid = input.getAttribute('data-player-id');
+                const val = parseInt(input.value, 10);
+                if (!isNaN(val) && val !== 0) {
+                    changes.push({ playerId: pid, delta: val });
+                }
+            });
+
+            if (changes.length === 0) {
+                showToast('1人以上の得点を入力してください', 'error');
+                return;
+            }
+
+            pushUndoSnapshot();
+            const details = [];
+
+            changes.forEach(item => {
+                const player = state.players.find(p => p.id === item.playerId);
+                if (player) {
+                    player.score += item.delta;
+                    const sign = item.delta > 0 ? '+' : '';
+                    details.push(`${player.name}(${sign}${item.delta})`);
+                }
+            });
+
+            state.history.unshift({
+                id: generateId(),
+                type: 'round',
+                timestamp: formatTime(new Date()),
+                title: `${roundName}`,
+                detail: details.join(' / '),
+                delta: 0
+            });
+
+            state.roundCount += 1;
+            saveState();
+            renderAll();
+            closeModal('roundEntryModal');
+            showToast(`${roundName} の得点を記録しました`);
+        }
+
+        // ==========================================
+        // リセット・履歴クリア
+        // ==========================================
+        function openResetModal() {
+            openModal('resetModal');
+        }
+
+        function executeReset(mode) {
+            pushUndoSnapshot();
+            if (mode === 'scoresOnly') {
+                state.players.forEach(p => p.score = 0);
+                state.history = [];
+                state.roundCount = 1;
+                showToast('全員のスコアと履歴をリセットしました');
+            } else if (mode === 'all') {
+                state.players = [
+                    { id: generateId(), name: 'プレイヤー 1', score: 0, colorIdx: 0 },
+                    { id: generateId(), name: 'プレイヤー 2', score: 0, colorIdx: 1 }
+                ];
+                state.history = [];
+                state.roundCount = 1;
+                showToast('すべて初期状態に戻しました');
+            }
+            saveState();
+            renderAll();
+            closeModal('resetModal');
+        }
+
+        function clearHistoryOnly() {
+            if (state.history.length === 0) return;
+            pushUndoSnapshot();
+            state.history = [];
+            saveState();
+            renderAll();
+            showToast('履歴をクリアしました');
+        }
+
+        // ==========================================
+        // 画面描画 (Rendering)
+        // ==========================================
+        function renderAll() {
+            renderHeaderControls();
+            renderPlayers();
+            renderHistory();
+        }
+
+        function renderHeaderControls() {
+            const winLabel = document.getElementById('winConditionLabel');
+            winLabel.textContent = state.winCondition === 'high' ? '高得点勝利' : '低得点勝利';
+
+            const sortLabel = document.getElementById('sortOrderLabel');
+            sortLabel.textContent = state.sortByRank ? '順位順で並べ替え中' : '登録順で表示中';
+
+            document.getElementById('playerCountBadge').textContent = `${state.players.length}人`;
+        }
+
+        function renderPlayers() {
+            const grid = document.getElementById('playersGrid');
+            const emptyState = document.getElementById('emptyPlayersState');
+
+            if (state.players.length === 0) {
+                grid.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+            emptyState.classList.add('hidden');
+
+            const ranks = calculateRanks();
+            // 1位の人が複数いるか、または全員0点かどうか判定
+            const allZero = state.players.every(p => p.score === 0);
+
+            // 表示順序の決定
+            let displayPlayers = [...state.players];
+            if (state.sortByRank) {
+                displayPlayers.sort((a, b) => ranks[a.id] - ranks[b.id]);
+            }
+
+            grid.innerHTML = '';
+
+            displayPlayers.forEach(player => {
+                const rank = ranks[player.id];
+                const isFirstPlace = rank === 1 && !allZero && state.players.length > 1;
+                const color = PLAYER_COLORS[player.colorIdx % PLAYER_COLORS.length];
+
+                const card = document.createElement('div');
+                // 1位ハイライト用のスタイル
+                const highlightClasses = isFirstPlace
+                    ? 'ring-2 ring-amber-400 dark:ring-amber-400/90 bg-gradient-to-b from-amber-50/70 to-white dark:from-amber-950/25 dark:to-slate-900 shadow-lg shadow-amber-500/10'
+                    : 'border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm';
+
+                card.className = `relative rounded-2xl p-4 flex flex-col justify-between transition-all duration-200 ${highlightClasses}`;
+
+                // 順位バッジの生成
+                let rankBadgeHtml = '';
+                if (isFirstPlace) {
+                    rankBadgeHtml = `
+                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-amber-400 text-amber-950 shadow-sm">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5zm14 3c0 .6-.4 1-1 1H6c-.6 0-1-.4-1-1v-1h14v1z"/></svg>
+                            1位
+                        </span>
+                    `;
+                } else {
+                    rankBadgeHtml = `
+                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
+                            ${rank}位
+                        </span>
+                    `;
+                }
+
+                card.innerHTML = `
+                    <!-- カード上部: 順位・名前編集・削除 -->
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2 min-w-0 flex-1">
+                            ${rankBadgeHtml}
+                            <span class="w-2.5 h-2.5 rounded-full ${color.bg} shrink-0"></span>
+                            <input
+                                type="text"
+                                value="${escapeHtml(player.name)}"
+                                maxlength="20"
+                                aria-label="プレイヤー名を編集"
+                                onchange="updatePlayerName('${player.id}', this.value)"
+                                onkeydown="if(event.key==='Enter') this.blur()"
+                                class="font-bold text-base bg-transparent border-b border-transparent hover:border-slate-300 dark:hover:border-slate-700 focus:border-indigo-500 focus:outline-none truncate w-full py-0.5 transition"
+                            />
+                        </div>
+                        <button onclick="openDeletePlayerModal('${player.id}')" title="プレイヤーを削除" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition shrink-0">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                        </button>
+                    </div>
+
+                    <!-- カード中央: スコア表示（クリックで任意入力モーダル） -->
+                    <div class="my-4 text-center">
+                        <button onclick="openCustomScoreModal('${player.id}')" title="タップして任意の点数を入力" class="group inline-flex flex-col items-center justify-center px-6 py-2 rounded-2xl hover:bg-slate-100/80 dark:hover:bg-slate-800/80 transition">
+                            <span class="text-4xl sm:text-5xl font-black tracking-tight tabular-nums ${player.score < 0 ? 'text-rose-500' : ''}">
+                                ${player.score}
+                            </span>
+                            <span class="text-[11px] text-slate-400 group-hover:text-indigo-500 mt-1 flex items-center gap-1 transition">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                                数値入力
+                            </span>
+                        </button>
+                    </div>
+
+                    <!-- カード下部: 加算・減算ボタン群 -->
+                    <div class="space-y-1.5">
+                        <!-- 加算行 -->
+                        <div class="grid grid-cols-3 gap-1.5">
+                            <button onclick="updateScore('${player.id}', 1)" class="py-2.5 rounded-xl font-bold text-sm bg-indigo-50 hover:bg-indigo-100 active:bg-indigo-200 dark:bg-indigo-950/60 dark:hover:bg-indigo-900/80 text-indigo-700 dark:text-indigo-300 border border-indigo-200/60 dark:border-indigo-800/60 transition active:scale-95">
+                                +1
+                            </button>
+                            <button onclick="updateScore('${player.id}', 5)" class="py-2.5 rounded-xl font-bold text-sm bg-indigo-50 hover:bg-indigo-100 active:bg-indigo-200 dark:bg-indigo-950/60 dark:hover:bg-indigo-900/80 text-indigo-700 dark:text-indigo-300 border border-indigo-200/60 dark:border-indigo-800/60 transition active:scale-95">
+                                +5
+                            </button>
+                            <button onclick="updateScore('${player.id}', 10)" class="py-2.5 rounded-xl font-bold text-sm bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white shadow-sm transition active:scale-95">
+                                +10
+                            </button>
+                        </div>
+                        <!-- 減算行 -->
+                        <div class="grid grid-cols-3 gap-1.5">
+                            <button onclick="updateScore('${player.id}', -1)" class="py-2 rounded-xl font-semibold text-xs bg-slate-100 hover:bg-slate-200 active:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition active:scale-95">
+                                -1
+                            </button>
+                            <button onclick="updateScore('${player.id}', -5)" class="py-2 rounded-xl font-semibold text-xs bg-slate-100 hover:bg-slate-200 active:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition active:scale-95">
+                                -5
+                            </button>
+                            <button onclick="updateScore('${player.id}', -10)" class="py-2 rounded-xl font-semibold text-xs bg-rose-50 hover:bg-rose-100 active:bg-rose-200 dark:bg-rose-950/40 dark:hover:bg-rose-900/60 text-rose-600 dark:text-rose-400 transition active:scale-95">
+                                -10
+                            </button>
+                        </div>
+                    </div>
+                `;
+
+                grid.appendChild(card);
+            });
+        }
+
+        function renderHistory() {
+            const list = document.getElementById('historyList');
+            const badge = document.getElementById('historyCountBadge');
+            const clearBtn = document.getElementById('clearHistoryBtn');
+
+            badge.textContent = `${state.history.length}件`;
+
+            if (state.history.length === 0) {
+                clearBtn.classList.add('hidden');
+                list.innerHTML = `
+                    <div class="py-8 text-center text-sm text-slate-400 dark:text-slate-500">
+                        まだスコアの記録がありません
+                    </div>
+                `;
+                return;
+            }
+
+            clearBtn.classList.remove('hidden');
+            list.innerHTML = '';
+
+            state.history.forEach(item => {
+                const row = document.createElement('div');
+                row.className = 'px-4 py-3 flex items-center justify-between gap-3 hover:bg-slate-50 dark:hover:bg-slate-800/40 transition';
+
+                let badgeColor = 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300';
+                if (item.type === 'round') {
+                    badgeColor = 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300';
+                } else if (item.delta > 0) {
+                    badgeColor = 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300';
+                } else if (item.delta < 0) {
+                    badgeColor = 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300';
+                }
+
+                row.innerHTML = `
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-center gap-2">
+                            <span class="px-2 py-0.5 rounded-md text-[11px] font-bold ${badgeColor}">
+                                ${item.type === 'round' ? 'ラウンド' : '得点変動'}
+                            </span>
+                            <span class="font-bold text-sm truncate">${escapeHtml(item.title)}</span>
+                        </div>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">${escapeHtml(item.detail)}</p>
+                    </div>
+                    <span class="text-xs font-mono text-slate-400 shrink-0">${item.timestamp}</span>
+                `;
+                list.appendChild(row);
+            });
+        }
+
+        // ==========================================
+        // モーダル & ユーティリティ関数
+        // ==========================================
+        function openModal(id) {
+            const modal = document.getElementById(id);
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeModal(id) {
+            const modal = document.getElementById(id);
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // 背景クリック・ESCキーでモーダルを閉じる
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                ['authModal', 'mergeDataModal', 'addPlayerModal', 'customScoreModal', 'roundEntryModal', 'resetModal', 'deletePlayerModal'].forEach(closeModal);
+            }
+        });
+
+        ['authModal', 'mergeDataModal', 'addPlayerModal', 'customScoreModal', 'roundEntryModal', 'resetModal', 'deletePlayerModal'].forEach(id => {
+            document.getElementById(id).addEventListener('click', (e) => {
+                if (e.target.id === id) closeModal(id);
+            });
+        });
+
+        // HTMLのインラインonclickから呼び出せるようグローバル公開
+        Object.assign(window, {
+            toggleTheme,
+            toggleWinCondition,
+            toggleSortOrder,
+            openAddPlayerModal,
+            confirmAddPlayer,
+            openRoundEntryModal,
+            confirmRoundEntry,
+            undoLastAction,
+            openResetModal,
+            executeReset,
+            clearHistoryOnly,
+            openCustomScoreModal,
+            applyCustomScore,
+            updatePlayerName,
+            openDeletePlayerModal,
+            confirmDeletePlayer,
+            updateScore,
+            openModal,
+            closeModal
+        });
+
+        ['addPlayerModal', 'customScoreModal', 'roundEntryModal', 'resetModal', 'deletePlayerModal'].forEach(id => {
+            document.getElementById(id).addEventListener('click', (e) => {
+                if (e.target.id === id) closeModal(id);
+            });
+        });
+
+        // Enterキーでのフォーム送信サポート
+        document.getElementById('newPlayerNameInput').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') confirmAddPlayer();
+        });
+        document.getElementById('customScoreValueInput').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') applyCustomScore('add');
+        });
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            const bgClass = type === 'error'
+                ? 'bg-rose-600 text-white'
+                : 'bg-slate-800 dark:bg-slate-100 text-white dark:text-slate-900';
+
+            toast.className = `px-4 py-2.5 rounded-xl text-sm font-semibold shadow-lg transition-all duration-300 transform translate-y-2 opacity-0 ${bgClass}`;
+            toast.textContent = message;
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('translate-y-2', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 2400);
+        }
+
+        function formatTime(date) {
+            const h = String(date.getHours()).padStart(2, '0');
+            const m = String(date.getMinutes()).padStart(2, '0');
+            const s = String(date.getSeconds()).padStart(2, '0');
+            return `${h}:${m}:${s}`;
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        // アプリ起動
+        window.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
