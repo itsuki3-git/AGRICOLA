@@ -8,13 +8,11 @@
     :root {
       --bg: #0f172a;
       --surface: #1e293b;
-      --surface-hover: #273549;
       --border: #334155;
       --text: #f8fafc;
       --muted: #94a3b8;
       --primary: #3b82f6;
       --primary-hover: #2563eb;
-      --success: #10b981;
       --danger: #ef4444;
       --gold: #f59e0b;
       --gold-bg: rgba(245, 158, 11, 0.12);
@@ -180,7 +178,7 @@
       border: 1px solid rgba(239, 68, 68, 0.35);
     }
 
-    /* アプリ画面 */
+    /* スコアボード画面 */
     .app-shell {
       min-height: 100vh;
       display: flex;
@@ -650,7 +648,6 @@
         rounds: []
       };
 
-      // 要素参照
       var authWrapper = document.getElementById("authWrapper");
       var appShell = document.getElementById("appShell");
       var tabLogin = document.getElementById("tabLogin");
@@ -866,7 +863,6 @@
         }
       }
 
-      // 認証イベント
       tabLogin.addEventListener("click", function () { setAuthMode("login"); });
       tabRegister.addEventListener("click", function () { setAuthMode("register"); });
 
@@ -936,7 +932,6 @@
         syncScreen();
       });
 
-      // スコアボードイベント
       document.getElementById("addPlayerBtn").addEventListener("click", function () {
         document.getElementById("newPlayerName").value = "プレイヤー" + (board.players.length + 1);
         document.getElementById("newPlayerScore").value = "0";
