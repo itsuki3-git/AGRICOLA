@@ -4,7 +4,7 @@
   var Scoring = window.BoardScoring;
   var Auth = window.BoardAuth;
 
-  var STORAGE_BOARD_PREFIX = "sb_solo_v16_";
+  var STORAGE_BOARD_PREFIX = "sb_solo_v17_";
   var BOARD_BASE_WIDTH = 460;
   var CELL_SIZE = 92;
   var WEEKDAYS = ["日", "月", "火", "水", "木", "金", "土"];
@@ -62,15 +62,9 @@
     return Scoring.calculateFarmStatsWithAll(farm, state.counters, state.majorImprovements, state.extraBonus);
   }
 
-  function syncAutoScoreFromBoardAndRounds() {
+  function syncAutoScore() {
     var stats = calculateFarmStats(state.farm);
-    var roundSum = 0;
-    if (Array.isArray(state.rounds)) {
-      for (var i = 0; i < state.rounds.length; i++) {
-        roundSum += Number(state.rounds[i].points) || 0;
-      }
-    }
-    state.score = stats.total + roundSum;
+    state.score = stats.total;
   }
 
   function getDefaultState() {
@@ -79,14 +73,13 @@
     var initMajors = Scoring.createDefaultMajorImprovements();
     return {
       playerName: (currentUser && currentUser.name) || "プレイヤー",
-      score: Scoring.computeInitialAutoScore(initFarm, initCounters, initMajors, 0, []),
+      score: Scoring.computeInitialAutoScore(initFarm, initCounters, initMajors, 0),
       farm: initFarm,
       counters: initCounters,
       majorImprovements: initMajors,
       extraBonus: 0,
       playDate: getTodayDateStr(),
       memo: "",
-      rounds: [],
       matches: []
     };
   }
@@ -110,8 +103,6 @@
   var authMessage = document.getElementById("authMessage");
   var headerUserLabel = document.getElementById("headerUserLabel");
   var footerStatus = document.getElementById("footerStatus");
-  var historyList = document.getElementById("historyList");
-  var roundCountLabel = document.getElementById("roundCountLabel");
   var matchList = document.getElementById("matchList");
   var rankingContainer = document.getElementById("rankingContainer");
   var undoBtn = document.getElementById("undoBtn");
@@ -134,17 +125,15 @@
         var normCnt = Scoring.normalizeCounters(parsed.counters);
         var normMajors = Scoring.normalizeMajorImprovements(parsed.majorImprovements);
         var extBonus = Math.floor(Number(parsed.extraBonus) || 0);
-        var rds = Array.isArray(parsed.rounds) ? parsed.rounds : [];
         state = {
           playerName: parsed.playerName || (currentUser && currentUser.name) || "プレイヤー",
-          score: Scoring.computeInitialAutoScore(ensFarm, normCnt, normMajors, extBonus, rds),
+          score: Scoring.computeInitialAutoScore(ensFarm, normCnt, normMajors, extBonus),
           farm: ensFarm,
           counters: normCnt,
           majorImprovements: normMajors,
           extraBonus: extBonus,
           playDate: parsed.playDate || getTodayDateStr(),
           memo: typeof parsed.memo === "string" ? parsed.memo : "",
-          rounds: rds,
           matches: Array.isArray(parsed.matches) ? parsed.matches : []
         };
       }
@@ -171,8 +160,7 @@
       majorImprovements: state.majorImprovements,
       extraBonus: state.extraBonus,
       playDate: state.playDate,
-      memo: state.memo,
-      rounds: state.rounds
+      memo: state.memo
     }));
   }
 
@@ -216,16 +204,6 @@
     if (pageName === "score") {
       window.requestAnimationFrame(updateBoardScale);
     }
-  }
-
-  function openModal(id) {
-    var el = document.getElementById(id);
-    if (el) el.classList.remove("hidden");
-  }
-
-  function closeModal(id) {
-    var el = document.getElementById(id);
-    if (el) el.classList.add("hidden");
   }
 
   function escapeHtml(str) {
@@ -357,33 +335,15 @@
     document.getElementById("statCow").textContent = stats.counters.cow + "頭 (" + formatSignedPts(stats.cowPoints) + ")";
     document.getElementById("statEmpty").textContent = stats.emptyCount + "マス (" + formatSignedPts(stats.emptyPoints) + ")";
     document.getElementById("statMajorBonus").textContent = stats.majorDetails.selectedCount + "個 (" + formatSignedPts(stats.majorDetails.totalBonus) + ")";
-    document.getElementById("statBoardTotal").textContent = (stats.total >= 0 ? "+" : "") + stats.total + " 点";
+    document.getElementById("statBoardTotal").textContent = stats.total + " 点";
 
     updateBoardScale();
   }
 
   function renderScorePage() {
+    syncAutoScore();
     renderFarmBoard();
-
     undoBtn.disabled = undoStack.length === 0;
-    document.getElementById("playerNameBtn").textContent = state.playerName || "プレイヤー";
-    document.getElementById("scoreValueBtn").textContent = state.score;
-
-    roundCountLabel.textContent = state.rounds.length + " ラウンド";
-    if (state.rounds.length === 0) {
-      historyList.innerHTML = '<div style="color: var(--muted); font-size: 0.86rem;">まだラウンド記録はありません。</div>';
-    } else {
-      var rHtml = "";
-      for (var r = state.rounds.length - 1; r >= 0; r--) {
-        var pts = state.rounds[r].points;
-        rHtml +=
-          '<div class="history-item">' +
-            '<strong>第' + (r + 1) + 'ラウンド</strong>' +
-            '<span>' + (pts >= 0 ? "+" : "") + pts + ' 点</span>' +
-          '</div>';
-      }
-      historyList.innerHTML = rHtml;
-    }
   }
 
   function renderHistoryPage() {
@@ -401,7 +361,7 @@
           '<div class="match-top">' +
             '<div>' +
               '<strong>第' + (state.matches.length - i) + '回 / ' + escapeHtml(displayDate) + '</strong>' +
-              '<div class="match-meta">登録日時: ' + escapeHtml(m.dateText || "") + ' / ラウンド数: ' + (m.rounds ? m.rounds.length : 0) + '</div>' +
+              '<div class="match-meta">登録日時: ' + escapeHtml(m.dateText || "") + '</div>' +
             '</div>' +
             '<div class="toolbar-group">' +
               '<button type="button" class="btn-secondary" data-match-action="restore">この記録を復元</button>' +
@@ -527,7 +487,7 @@
     var nextMajors = Scoring.normalizeMajorImprovements(state.majorImprovements);
     nextMajors[key] = !nextMajors[key];
     state.majorImprovements = nextMajors;
-    syncAutoScoreFromBoardAndRounds();
+    syncAutoScore();
     saveState();
     renderCurrentPage();
   });
@@ -537,7 +497,7 @@
     if (val === state.extraBonus) return;
     pushUndo();
     state.extraBonus = val;
-    syncAutoScoreFromBoardAndRounds();
+    syncAutoScore();
     saveState();
     renderCurrentPage();
   });
@@ -555,7 +515,7 @@
     pushUndo();
     cnt[key] = nextVal;
     state.counters = cnt;
-    syncAutoScoreFromBoardAndRounds();
+    syncAutoScore();
     saveState();
     renderCurrentPage();
   });
@@ -633,7 +593,7 @@
     if (changed) {
       undoStack.push(snapshot);
       if (undoStack.length > 30) undoStack.shift();
-      syncAutoScoreFromBoardAndRounds();
+      syncAutoScore();
       saveState();
       renderCurrentPage();
     }
@@ -678,7 +638,7 @@
       if (changed) {
         undoStack.push(snapshot);
         if (undoStack.length > 30) undoStack.shift();
-        syncAutoScoreFromBoardAndRounds();
+        syncAutoScore();
         saveState();
         renderCurrentPage();
       }
@@ -696,7 +656,7 @@
       }
       pushUndo();
       cell.stable = !cell.stable;
-      syncAutoScoreFromBoardAndRounds();
+      syncAutoScore();
       saveState();
       renderCurrentPage();
       return;
@@ -710,115 +670,49 @@
       cell.type = selectedTool;
       cell.stable = false;
     }
-    syncAutoScoreFromBoardAndRounds();
+    syncAutoScore();
     saveState();
     renderCurrentPage();
   });
 
-  document.getElementById("resetFarmBoardBtn").addEventListener("click", function () {
-    if (!confirm("盤面・カウンター・大きい進歩・日付・メモを初期状態に戻しますか？")) return;
+  function resetAllScoringInputs() {
     pushUndo();
     state.farm = Scoring.createInitialFarm();
     state.counters = Scoring.createDefaultCounters();
     state.majorImprovements = Scoring.createDefaultMajorImprovements();
     state.extraBonus = 0;
-    state.playDate = getTodayDateStr();
-    state.memo = "";
-    syncAutoScoreFromBoardAndRounds();
+    syncAutoScore();
     saveState();
     renderCurrentPage();
+  }
+
+  document.getElementById("resetFarmBoardBtn").addEventListener("click", function () {
+    if (!confirm("盤面・カウンター・大きい進歩・その他ボーナスを初期状態に戻しますか？")) return;
+    resetAllScoringInputs();
   });
 
-  document.getElementById("playerNameBtn").addEventListener("click", function () {
-    var nextName = prompt("プレイヤー名を入力してください:", state.playerName || "プレイヤー");
-    if (nextName === null) return;
-    var trimmed = nextName.trim();
-    if (!trimmed) return;
-    pushUndo();
-    state.playerName = trimmed;
-    saveState();
-    renderCurrentPage();
-  });
-
-  document.getElementById("scoreValueBtn").addEventListener("click", function () {
-    document.getElementById("customScoreTitle").textContent = state.playerName + "（現在: " + state.score + "）";
-    document.getElementById("customScoreValue").value = "";
-    openModal("customScoreModal");
-  });
-
-  document.getElementById("deltaGrid").addEventListener("click", function (e) {
-    var btn = e.target.closest(".delta-btn");
-    if (!btn) return;
-    var delta = Number(btn.getAttribute("data-delta")) || 0;
-    pushUndo();
-    state.score += delta;
-    saveState();
-    renderCurrentPage();
-  });
-
-  document.getElementById("customScoreForm").addEventListener("submit", function (e) {
-    e.preventDefault();
-    var val = Number(document.getElementById("customScoreValue").value);
-    if (isNaN(val)) return;
-    pushUndo();
-    state.score += val;
-    saveState();
-    closeModal("customScoreModal");
-    renderCurrentPage();
-  });
-
-  document.getElementById("overwriteScoreBtn").addEventListener("click", function () {
-    var raw = document.getElementById("customScoreValue").value;
-    if (raw === "" || isNaN(Number(raw))) return;
-    pushUndo();
-    state.score = Number(raw);
-    saveState();
-    closeModal("customScoreModal");
-    renderCurrentPage();
-  });
-
-  document.getElementById("roundModalBtn").addEventListener("click", function () {
-    document.getElementById("roundScoreInput").value = "0";
-    openModal("roundModal");
-  });
-
-  document.getElementById("roundForm").addEventListener("submit", function (e) {
-    e.preventDefault();
-    var pts = Number(document.getElementById("roundScoreInput").value) || 0;
-    pushUndo();
-    state.score += pts;
-    state.rounds.push({ points: pts });
-    saveState();
-    closeModal("roundModal");
-    renderCurrentPage();
+  document.getElementById("resetScoresBtn").addEventListener("click", function () {
+    if (!confirm("盤面・カウンター・大きい進歩・その他ボーナスを初期状態に戻しますか？")) return;
+    resetAllScoringInputs();
   });
 
   undoBtn.addEventListener("click", function () {
     if (undoStack.length === 0) return;
     var prev = undoStack.pop();
     state.playerName = prev.playerName;
-    state.score = prev.score;
     state.farm = prev.farm;
     state.counters = Scoring.normalizeCounters(prev.counters);
     state.majorImprovements = Scoring.normalizeMajorImprovements(prev.majorImprovements);
     state.extraBonus = Math.floor(Number(prev.extraBonus) || 0);
     state.playDate = prev.playDate || getTodayDateStr();
     state.memo = typeof prev.memo === "string" ? prev.memo : "";
-    state.rounds = prev.rounds;
-    saveState();
-    renderCurrentPage();
-  });
-
-  document.getElementById("resetScoresBtn").addEventListener("click", function () {
-    if (!confirm("ラウンド履歴を消去し、自動計算スコアに戻しますか？")) return;
-    pushUndo();
-    state.rounds = [];
-    syncAutoScoreFromBoardAndRounds();
+    syncAutoScore();
     saveState();
     renderCurrentPage();
   });
 
   document.getElementById("saveMatchBtn").addEventListener("click", function () {
+    syncAutoScore();
     var now = new Date();
     var dateText =
       now.getFullYear() + "/" +
@@ -842,8 +736,7 @@
       farm: JSON.parse(JSON.stringify(state.farm)),
       counters: Scoring.normalizeCounters(state.counters),
       majorImprovements: Scoring.normalizeMajorImprovements(state.majorImprovements),
-      extraBonus: Math.floor(Number(state.extraBonus) || 0),
-      rounds: JSON.parse(JSON.stringify(state.rounds))
+      extraBonus: Math.floor(Number(state.extraBonus) || 0)
     });
 
     saveState();
@@ -862,7 +755,7 @@
     if (!target) return;
 
     if (action === "restore") {
-      if (!confirm("この記録のスコア・日付・メモ・盤面を得点計算画面に復元しますか？")) return;
+      if (!confirm("この記録の盤面・カウンター・進歩・日付・メモを得点計算画面に復元しますか？")) return;
       pushUndo();
       state.playerName = target.playerName || state.playerName;
       state.farm = Scoring.ensureFarm(JSON.parse(JSON.stringify(target.farm || Scoring.createInitialFarm())));
@@ -871,10 +764,7 @@
       state.extraBonus = Math.floor(Number(target.extraBonus) || 0);
       state.playDate = target.playDate || getTodayDateStr();
       state.memo = typeof target.memo === "string" ? target.memo : "";
-      state.rounds = JSON.parse(JSON.stringify(target.rounds || []));
-      state.score = typeof target.score === "number"
-        ? target.score
-        : Scoring.computeInitialAutoScore(state.farm, state.counters, state.majorImprovements, state.extraBonus, state.rounds);
+      syncAutoScore();
       saveState();
       setPage("score");
     } else if (action === "delete") {
@@ -906,17 +796,6 @@
   document.getElementById("rankByAvgBtn").addEventListener("click", function () {
     rankSortKey = "avg";
     renderRankingPage();
-  });
-
-  document.addEventListener("click", function (e) {
-    var closeId = e.target.getAttribute("data-close");
-    if (closeId) {
-      closeModal(closeId);
-      return;
-    }
-    if (e.target.classList.contains("modal-backdrop")) {
-      e.target.classList.add("hidden");
-    }
   });
 
   window.addEventListener("resize", updateBoardScale);
