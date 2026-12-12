@@ -3,18 +3,21 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ログインページ</title>
+  <title>ゲームスコアボード</title>
   <style>
     :root {
       --bg: #0f172a;
-      --card: #1e293b;
+      --surface: #1e293b;
+      --surface-hover: #273549;
       --border: #334155;
       --text: #f8fafc;
       --muted: #94a3b8;
       --primary: #3b82f6;
       --primary-hover: #2563eb;
-      --danger-bg: rgba(239, 68, 68, 0.16);
-      --danger-text: #fca5a5;
+      --success: #10b981;
+      --danger: #ef4444;
+      --gold: #f59e0b;
+      --gold-bg: rgba(245, 158, 11, 0.12);
     }
 
     * {
@@ -28,24 +31,66 @@
       background: var(--bg);
       color: var(--text);
       min-height: 100vh;
+      line-height: 1.5;
+    }
+
+    button {
+      cursor: pointer;
+      font: inherit;
+      border: none;
+      border-radius: 8px;
+      transition: background-color 0.15s, transform 0.08s, opacity 0.15s;
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    input {
+      font: inherit;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      width: 100%;
+    }
+
+    input:focus {
+      outline: 2px solid var(--primary);
+      border-color: transparent;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* ログイン画面 */
+    .auth-wrapper {
+      min-height: 100vh;
       display: flex;
       align-items: center;
       justify-content: center;
       padding: 20px;
-      line-height: 1.5;
     }
 
-    .card {
+    .auth-card {
       width: 100%;
       max-width: 420px;
-      background: var(--card);
+      background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 16px;
       padding: 28px 24px;
       box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
     }
 
-    h1 {
+    .auth-card h1 {
       font-size: 1.35rem;
       font-weight: 700;
       margin-bottom: 6px;
@@ -70,17 +115,13 @@
     .tab-btn {
       background: transparent;
       color: var(--muted);
-      border: none;
-      border-radius: 8px;
       padding: 9px;
-      font: inherit;
       font-weight: 600;
       font-size: 0.92rem;
-      cursor: pointer;
     }
 
     .tab-btn.active {
-      background: var(--card);
+      background: var(--surface);
       color: var(--text);
     }
 
@@ -95,51 +136,38 @@
       margin-bottom: 6px;
     }
 
-    input {
-      width: 100%;
-      padding: 11px 12px;
-      font: inherit;
-      color: var(--text);
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-    }
-
-    input:focus {
-      outline: 2px solid var(--primary);
-      border-color: transparent;
-    }
-
     .btn-primary {
-      width: 100%;
-      padding: 11px 14px;
-      font: inherit;
-      font-weight: 600;
-      color: #fff;
       background: var(--primary);
-      border: none;
-      border-radius: 8px;
-      cursor: pointer;
-      margin-top: 6px;
+      color: #fff;
+      padding: 10px 14px;
+      font-weight: 600;
     }
 
-    .btn-primary:hover {
+    .btn-primary:hover:not(:disabled) {
       background: var(--primary-hover);
     }
 
     .btn-secondary {
-      padding: 9px 14px;
-      font: inherit;
-      font-size: 0.9rem;
-      color: var(--text);
       background: #334155;
-      border: none;
-      border-radius: 8px;
-      cursor: pointer;
+      color: var(--text);
+      padding: 9px 13px;
+      font-size: 0.9rem;
     }
 
-    .btn-secondary:hover {
+    .btn-secondary:hover:not(:disabled) {
       background: #475569;
+    }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.16);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      padding: 9px 13px;
+      font-size: 0.9rem;
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: rgba(239, 68, 68, 0.28);
     }
 
     .message {
@@ -147,64 +175,330 @@
       padding: 10px 12px;
       border-radius: 8px;
       font-size: 0.88rem;
-      display: none;
-    }
-
-    .message.error {
-      display: block;
-      background: var(--danger-bg);
-      color: var(--danger-text);
+      background: rgba(239, 68, 68, 0.16);
+      color: #fca5a5;
       border: 1px solid rgba(239, 68, 68, 0.35);
     }
 
-    .message.info {
-      display: block;
-      background: rgba(59, 130, 246, 0.14);
-      color: #93c5fd;
-      border: 1px solid rgba(59, 130, 246, 0.35);
+    /* アプリ画面 */
+    .app-shell {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
     }
 
-    .profile-box {
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 20px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .header-inner {
+      max-width: 1040px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .app-title {
+      font-size: 1.2rem;
+      font-weight: 700;
+    }
+
+    .header-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .user-pill {
       background: var(--bg);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 16px;
-      margin-bottom: 18px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
     }
 
-    .profile-row {
+    .toolbar {
+      max-width: 1040px;
+      width: 100%;
+      margin: 18px auto 0;
+      padding: 0 20px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .toolbar-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    main {
+      max-width: 1040px;
+      width: 100%;
+      margin: 18px auto;
+      padding: 0 20px;
+      flex: 1;
+    }
+
+    .player-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
+      gap: 16px;
+    }
+
+    .player-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .player-card.is-leader {
+      border: 2px solid var(--gold);
+      background: linear-gradient(180deg, var(--gold-bg) 0%, var(--surface) 45%);
+    }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .player-name-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .player-name-btn {
+      background: transparent;
+      color: var(--text);
+      font-size: 1.08rem;
+      font-weight: 700;
+      text-align: left;
+      padding: 4px 6px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .player-name-btn:hover {
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .remove-btn {
+      background: transparent;
+      color: var(--muted);
+      padding: 4px 8px;
+    }
+
+    .remove-btn:hover {
+      color: #fca5a5;
+      background: rgba(239, 68, 68, 0.15);
+    }
+
+    .score-btn {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 2.5rem;
+      font-weight: 800;
+      padding: 12px 10px;
+      border-radius: 12px;
+      text-align: center;
+    }
+
+    .score-btn:hover {
+      border-color: var(--primary);
+    }
+
+    .score-hint {
+      font-size: 0.75rem;
+      color: var(--muted);
+      text-align: center;
+      margin-top: -6px;
+    }
+
+    .delta-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .delta-btn {
+      padding: 9px 6px;
+      font-weight: 700;
+      font-size: 0.92rem;
+    }
+
+    .delta-plus {
+      background: rgba(16, 185, 129, 0.16);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+
+    .delta-plus:hover {
+      background: rgba(16, 185, 129, 0.28);
+    }
+
+    .delta-minus {
+      background: rgba(239, 68, 68, 0.14);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.28);
+    }
+
+    .delta-minus:hover {
+      background: rgba(239, 68, 68, 0.25);
+    }
+
+    .history-section {
+      margin-top: 26px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+    }
+
+    .history-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+
+    .history-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 0.88rem;
       display: flex;
       justify-content: space-between;
       gap: 12px;
-      font-size: 0.92rem;
-      padding: 6px 0;
     }
 
-    .profile-row span:first-child {
+    .empty-state {
+      text-align: center;
+      padding: 44px 20px;
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: 14px;
       color: var(--muted);
     }
 
-    .actions-row {
-      display: flex;
-      gap: 10px;
-      justify-content: flex-end;
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 12px 20px;
+      text-align: center;
+      font-size: 0.82rem;
+      color: var(--muted);
     }
 
-    .hidden {
-      display: none;
+    /* モーダル */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.75);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      width: 100%;
+      max-width: 430px;
+      padding: 22px;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .modal-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+    }
+
+    .modal-close {
+      background: transparent;
+      color: var(--muted);
+      font-size: 1.2rem;
+      padding: 2px 8px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 18px;
+    }
+
+    .round-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .round-row span {
+      font-weight: 600;
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .round-row input {
+      width: 120px;
+      text-align: right;
     }
   </style>
 </head>
 <body>
-  <main class="card">
-    <!-- 未ログイン画面 -->
-    <section id="authView">
-      <h1>アカウント</h1>
-      <p class="subtitle">ログインまたは新規登録を行ってください</p>
+  <!-- ログイン画面 -->
+  <div id="authWrapper" class="auth-wrapper">
+    <section class="auth-card">
+      <h1>ゲームスコアボード</h1>
+      <p class="subtitle">ログインまたは新規登録してスコアを管理します</p>
 
-      <div class="tabs" role="tablist">
-        <button type="button" class="tab-btn active" id="tabLogin" data-mode="login">ログイン</button>
-        <button type="button" class="tab-btn" id="tabRegister" data-mode="register">新規登録</button>
+      <div class="tabs">
+        <button type="button" class="tab-btn active" id="tabLogin">ログイン</button>
+        <button type="button" class="tab-btn" id="tabRegister">新規登録</button>
       </div>
 
       <form id="authForm" novalidate>
@@ -223,66 +517,163 @@
           <input type="password" id="passwordInput" placeholder="4文字以上" required />
         </div>
 
-        <button type="submit" class="btn-primary" id="submitBtn">ログイン</button>
-        <div id="authMessage" class="message" role="alert"></div>
+        <button type="submit" class="btn-primary" id="authSubmitBtn" style="width: 100%; margin-top: 6px;">ログイン</button>
+        <div id="authMessage" class="message hidden"></div>
       </form>
     </section>
+  </div>
 
-    <!-- ログイン後画面 -->
-    <section id="loggedInView" class="hidden">
-      <h1>ログイン中</h1>
-      <p class="subtitle">現在のアカウント情報です</p>
-
-      <div class="profile-box">
-        <div class="profile-row">
-          <span>表示名</span>
-          <strong id="userNameText">-</strong>
-        </div>
-        <div class="profile-row">
-          <span>メールアドレス</span>
-          <span id="userEmailText">-</span>
+  <!-- スコアボード画面 -->
+  <div id="appShell" class="app-shell hidden">
+    <header>
+      <div class="header-inner">
+        <div class="app-title">🏆 ゲームスコアボード</div>
+        <div class="header-right">
+          <span class="user-pill" id="headerUserLabel">👤 -</span>
+          <button type="button" class="btn-secondary" id="editUserNameBtn">名前変更</button>
+          <button type="button" class="btn-secondary" id="logoutBtn">ログアウト</button>
         </div>
       </div>
+    </header>
 
-      <div class="actions-row">
-        <button type="button" class="btn-secondary" id="editNameBtn">名前を変更</button>
-        <button type="button" class="btn-secondary" id="logoutBtn">ログアウト</button>
+    <div class="toolbar">
+      <div class="toolbar-group">
+        <button type="button" class="btn-primary" id="addPlayerBtn">＋ プレイヤー追加</button>
+        <button type="button" class="btn-secondary" id="roundModalBtn">📝 ラウンド一括入力</button>
+        <button type="button" class="btn-secondary" id="undoBtn" disabled>↩ 元に戻す</button>
       </div>
-      <div id="profileMessage" class="message"></div>
-    </section>
-  </main>
+      <div class="toolbar-group">
+        <button type="button" class="btn-secondary" id="toggleRuleBtn">ルール: 高得点勝利</button>
+        <button type="button" class="btn-secondary" id="sortRankBtn">順位順に並べ替え</button>
+        <button type="button" class="btn-danger" id="resetScoresBtn">スコアリセット</button>
+      </div>
+    </div>
+
+    <main>
+      <div id="playerGrid" class="player-grid"></div>
+
+      <section class="history-section">
+        <div class="history-header">
+          <strong>ラウンド履歴</strong>
+          <span id="roundCountLabel" style="font-size: 0.85rem; color: var(--muted);">0 ラウンド</span>
+        </div>
+        <div id="historyList" class="history-list"></div>
+      </section>
+    </main>
+
+    <footer id="footerStatus">保存済み</footer>
+  </div>
+
+  <!-- プレイヤー追加モーダル -->
+  <div id="addPlayerModal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div class="modal-title">プレイヤーを追加</div>
+        <button type="button" class="modal-close" data-close="addPlayerModal">✕</button>
+      </div>
+      <form id="addPlayerForm">
+        <div class="field">
+          <label for="newPlayerName">プレイヤー名</label>
+          <input type="text" id="newPlayerName" required maxlength="24" />
+        </div>
+        <div class="field">
+          <label for="newPlayerScore">初期スコア</label>
+          <input type="number" id="newPlayerScore" value="0" required />
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" data-close="addPlayerModal">キャンセル</button>
+          <button type="submit" class="btn-primary">追加する</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 任意スコア変更モーダル -->
+  <div id="customScoreModal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div class="modal-title" id="customScoreTitle">スコア変更</div>
+        <button type="button" class="modal-close" data-close="customScoreModal">✕</button>
+      </div>
+      <form id="customScoreForm">
+        <input type="hidden" id="customScorePlayerId" />
+        <div class="field">
+          <label for="customScoreValue">数値を入力（マイナスも可）</label>
+          <input type="number" id="customScoreValue" placeholder="例: 15 または -10" required />
+        </div>
+        <div class="modal-actions" style="justify-content: space-between;">
+          <button type="button" class="btn-secondary" id="overwriteScoreBtn">この値に上書き</button>
+          <div style="display: flex; gap: 8px;">
+            <button type="button" class="btn-secondary" data-close="customScoreModal">閉じる</button>
+            <button type="submit" class="btn-primary">加算する</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ラウンド一括入力モーダル -->
+  <div id="roundModal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div class="modal-title">ラウンド得点を一括入力</div>
+        <button type="button" class="modal-close" data-close="roundModal">✕</button>
+      </div>
+      <form id="roundForm">
+        <div id="roundInputsContainer"></div>
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" data-close="roundModal">キャンセル</button>
+          <button type="submit" class="btn-primary">反映する</button>
+        </div>
+      </form>
+    </div>
+  </div>
 
   <script>
     (function () {
       "use strict";
 
-      var STORAGE_USERS_KEY = "simple_auth_users_v1";
-      var STORAGE_SESSION_KEY = "simple_auth_session_v1";
+      var STORAGE_USERS_KEY = "sb_users_v1";
+      var STORAGE_SESSION_KEY = "sb_session_v1";
+      var STORAGE_BOARD_PREFIX = "sb_board_v1_";
 
-      var mode = "login"; // "login" | "register"
+      var authMode = "login";
+      var currentUser = null;
+      var undoStack = [];
 
-      var authView = document.getElementById("authView");
-      var loggedInView = document.getElementById("loggedInView");
+      var board = {
+        players: [
+          { id: "p1", name: "プレイヤー1", score: 0 },
+          { id: "p2", name: "プレイヤー2", score: 0 }
+        ],
+        winRule: "high",
+        rounds: []
+      };
+
+      // 要素参照
+      var authWrapper = document.getElementById("authWrapper");
+      var appShell = document.getElementById("appShell");
       var tabLogin = document.getElementById("tabLogin");
       var tabRegister = document.getElementById("tabRegister");
       var nameField = document.getElementById("nameField");
       var displayNameInput = document.getElementById("displayNameInput");
       var emailInput = document.getElementById("emailInput");
       var passwordInput = document.getElementById("passwordInput");
-      var submitBtn = document.getElementById("submitBtn");
+      var authSubmitBtn = document.getElementById("authSubmitBtn");
       var authForm = document.getElementById("authForm");
       var authMessage = document.getElementById("authMessage");
-      var profileMessage = document.getElementById("profileMessage");
-      var userNameText = document.getElementById("userNameText");
-      var userEmailText = document.getElementById("userEmailText");
-      var editNameBtn = document.getElementById("editNameBtn");
-      var logoutBtn = document.getElementById("logoutBtn");
+      var headerUserLabel = document.getElementById("headerUserLabel");
+      var footerStatus = document.getElementById("footerStatus");
+      var playerGrid = document.getElementById("playerGrid");
+      var historyList = document.getElementById("historyList");
+      var roundCountLabel = document.getElementById("roundCountLabel");
+      var undoBtn = document.getElementById("undoBtn");
+      var toggleRuleBtn = document.getElementById("toggleRuleBtn");
 
       function readUsers() {
         try {
-          var raw = localStorage.getItem(STORAGE_USERS_KEY);
-          return raw ? JSON.parse(raw) : {};
-        } catch (err) {
+          return JSON.parse(localStorage.getItem(STORAGE_USERS_KEY) || "{}");
+        } catch (e) {
           return {};
         }
       }
@@ -293,9 +684,8 @@
 
       function readSession() {
         try {
-          var raw = localStorage.getItem(STORAGE_SESSION_KEY);
-          return raw ? JSON.parse(raw) : null;
-        } catch (err) {
+          return JSON.parse(localStorage.getItem(STORAGE_SESSION_KEY) || "null");
+        } catch (e) {
           return null;
         }
       }
@@ -308,129 +698,414 @@
         }
       }
 
-      function showMessage(el, text, type) {
-        el.textContent = text;
-        el.className = "message " + type;
+      function getDefaultBoard() {
+        return {
+          players: [
+            { id: "p1", name: "プレイヤー1", score: 0 },
+            { id: "p2", name: "プレイヤー2", score: 0 }
+          ],
+          winRule: "high",
+          rounds: []
+        };
       }
 
-      function clearMessage(el) {
-        el.textContent = "";
-        el.className = "message";
+      function loadBoardForUser(email) {
+        try {
+          var raw = localStorage.getItem(STORAGE_BOARD_PREFIX + email.toLowerCase());
+          if (!raw) {
+            board = getDefaultBoard();
+          } else {
+            var parsed = JSON.parse(raw);
+            board = {
+              players: Array.isArray(parsed.players) ? parsed.players : [],
+              winRule: parsed.winRule === "low" ? "low" : "high",
+              rounds: Array.isArray(parsed.rounds) ? parsed.rounds : []
+            };
+          }
+        } catch (e) {
+          board = getDefaultBoard();
+        }
+        undoStack = [];
       }
 
-      function setMode(nextMode) {
-        mode = nextMode;
-        clearMessage(authMessage);
-
-        var isRegister = mode === "register";
-        tabLogin.classList.toggle("active", !isRegister);
-        tabRegister.classList.toggle("active", isRegister);
-        nameField.classList.toggle("hidden", !isRegister);
-        submitBtn.textContent = isRegister ? "アカウント作成" : "ログイン";
+      function saveBoard() {
+        if (!currentUser || !currentUser.email) return;
+        localStorage.setItem(
+          STORAGE_BOARD_PREFIX + currentUser.email.toLowerCase(),
+          JSON.stringify(board)
+        );
       }
 
-      function renderView() {
-        var session = readSession();
-        clearMessage(authMessage);
-        clearMessage(profileMessage);
-
-        if (session && session.email) {
-          authView.classList.add("hidden");
-          loggedInView.classList.remove("hidden");
-          userNameText.textContent = session.name || session.email;
-          userEmailText.textContent = session.email;
-        } else {
-          loggedInView.classList.add("hidden");
-          authView.classList.remove("hidden");
-          setMode(mode);
+      function pushUndo() {
+        undoStack.push(JSON.parse(JSON.stringify(board)));
+        if (undoStack.length > 30) {
+          undoStack.shift();
         }
       }
 
-      tabLogin.addEventListener("click", function () {
-        setMode("login");
-      });
+      function showAuthError(msg) {
+        authMessage.textContent = msg;
+        authMessage.classList.remove("hidden");
+      }
 
-      tabRegister.addEventListener("click", function () {
-        setMode("register");
-      });
+      function hideAuthError() {
+        authMessage.textContent = "";
+        authMessage.classList.add("hidden");
+      }
+
+      function setAuthMode(nextMode) {
+        authMode = nextMode;
+        hideAuthError();
+        var isReg = authMode === "register";
+        tabLogin.classList.toggle("active", !isReg);
+        tabRegister.classList.toggle("active", isReg);
+        nameField.classList.toggle("hidden", !isReg);
+        authSubmitBtn.textContent = isReg ? "アカウント作成" : "ログイン";
+      }
+
+      function openModal(id) {
+        var el = document.getElementById(id);
+        if (el) el.classList.remove("hidden");
+      }
+
+      function closeModal(id) {
+        var el = document.getElementById(id);
+        if (el) el.classList.add("hidden");
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function getLeaderIds() {
+        if (board.players.length === 0) return [];
+        var best = board.players[0].score;
+        for (var i = 1; i < board.players.length; i++) {
+          var s = board.players[i].score;
+          if (board.winRule === "high" ? s > best : s < best) {
+            best = s;
+          }
+        }
+        return board.players
+          .filter(function (p) { return p.score === best; })
+          .map(function (p) { return p.id; });
+      }
+
+      function renderBoard() {
+        if (!currentUser) return;
+
+        headerUserLabel.textContent = "👤 " + (currentUser.name || currentUser.email);
+        footerStatus.textContent = "ログイン中: " + currentUser.email + "（自動保存中）";
+        toggleRuleBtn.textContent = board.winRule === "high" ? "ルール: 高得点勝利" : "ルール: 低得点勝利";
+        undoBtn.disabled = undoStack.length === 0;
+
+        if (board.players.length === 0) {
+          playerGrid.innerHTML = '<div class="empty-state" style="grid-column: 1 / -1;">プレイヤーがいません。「＋ プレイヤー追加」から追加してください。</div>';
+        } else {
+          var leaders = getLeaderIds();
+          var html = "";
+          for (var i = 0; i < board.players.length; i++) {
+            var p = board.players[i];
+            var isLeader = leaders.indexOf(p.id) !== -1 && board.players.length > 1;
+            html +=
+              '<article class="player-card' + (isLeader ? " is-leader" : "") + '" data-id="' + escapeHtml(p.id) + '">' +
+                '<div class="card-top">' +
+                  '<div class="player-name-wrap">' +
+                    (isLeader ? '<span>👑</span>' : '') +
+                    '<button type="button" class="player-name-btn" data-action="rename" title="名前を変更">' + escapeHtml(p.name) + '</button>' +
+                  '</div>' +
+                  '<button type="button" class="remove-btn" data-action="remove" title="削除">✕</button>' +
+                '</div>' +
+                '<button type="button" class="score-btn" data-action="custom" title="数値を直接入力">' + p.score + '</button>' +
+                '<div class="score-hint">数字をタップで直接入力</div>' +
+                '<div class="delta-grid">' +
+                  '<button type="button" class="delta-btn delta-plus" data-action="delta" data-delta="1">+1</button>' +
+                  '<button type="button" class="delta-btn delta-plus" data-action="delta" data-delta="5">+5</button>' +
+                  '<button type="button" class="delta-btn delta-plus" data-action="delta" data-delta="10">+10</button>' +
+                  '<button type="button" class="delta-btn delta-minus" data-action="delta" data-delta="-1">-1</button>' +
+                  '<button type="button" class="delta-btn delta-minus" data-action="delta" data-delta="-5">-5</button>' +
+                  '<button type="button" class="delta-btn delta-minus" data-action="delta" data-delta="-10">-10</button>' +
+                '</div>' +
+              '</article>';
+          }
+          playerGrid.innerHTML = html;
+        }
+
+        roundCountLabel.textContent = board.rounds.length + " ラウンド";
+        if (board.rounds.length === 0) {
+          historyList.innerHTML = '<div style="color: var(--muted); font-size: 0.88rem;">まだ記録はありません。</div>';
+        } else {
+          var rHtml = "";
+          for (var r = board.rounds.length - 1; r >= 0; r--) {
+            rHtml +=
+              '<div class="history-item">' +
+                '<strong>第' + (r + 1) + 'ラウンド</strong>' +
+                '<span>' + escapeHtml(board.rounds[r].summary) + '</span>' +
+              '</div>';
+          }
+          historyList.innerHTML = rHtml;
+        }
+      }
+
+      function syncScreen() {
+        currentUser = readSession();
+        if (currentUser && currentUser.email) {
+          authWrapper.classList.add("hidden");
+          appShell.classList.remove("hidden");
+          loadBoardForUser(currentUser.email);
+          renderBoard();
+        } else {
+          appShell.classList.add("hidden");
+          authWrapper.classList.remove("hidden");
+          setAuthMode(authMode);
+        }
+      }
+
+      // 認証イベント
+      tabLogin.addEventListener("click", function () { setAuthMode("login"); });
+      tabRegister.addEventListener("click", function () { setAuthMode("register"); });
 
       authForm.addEventListener("submit", function (e) {
         e.preventDefault();
-        clearMessage(authMessage);
+        hideAuthError();
 
         var email = emailInput.value.trim().toLowerCase();
         var password = passwordInput.value;
         var displayName = displayNameInput.value.trim();
 
         if (!email || email.indexOf("@") === -1) {
-          showMessage(authMessage, "有効なメールアドレスを入力してください。", "error");
+          showAuthError("有効なメールアドレスを入力してください。");
           return;
         }
         if (password.length < 4) {
-          showMessage(authMessage, "パスワードは4文字以上で入力してください。", "error");
+          showAuthError("パスワードは4文字以上で入力してください。");
           return;
         }
 
         var users = readUsers();
 
-        if (mode === "register") {
+        if (authMode === "register") {
           if (users[email]) {
-            showMessage(authMessage, "このメールアドレスはすでに登録されています。", "error");
+            showAuthError("このメールアドレスはすでに登録されています。");
             return;
           }
-          var nameToSave = displayName || email.split("@")[0];
-          users[email] = {
-            email: email,
-            password: password,
-            name: nameToSave
-          };
+          var name = displayName || email.split("@")[0];
+          users[email] = { email: email, password: password, name: name };
           writeUsers(users);
-          writeSession({ email: email, name: nameToSave });
+          writeSession({ email: email, name: name });
           authForm.reset();
-          renderView();
+          syncScreen();
           return;
         }
 
         var found = users[email];
         if (!found || found.password !== password) {
-          showMessage(authMessage, "メールアドレスまたはパスワードが正しくありません。", "error");
+          showAuthError("メールアドレスまたはパスワードが正しくありません。");
           return;
         }
 
         writeSession({ email: found.email, name: found.name });
         authForm.reset();
-        renderView();
+        syncScreen();
       });
 
-      editNameBtn.addEventListener("click", function () {
-        var session = readSession();
-        if (!session) return;
-
-        var nextName = prompt("新しい表示名を入力してください:", session.name || "");
+      document.getElementById("editUserNameBtn").addEventListener("click", function () {
+        if (!currentUser) return;
+        var nextName = prompt("新しい表示名を入力してください:", currentUser.name || "");
         if (nextName === null) return;
         var trimmed = nextName.trim();
-        if (!trimmed) {
-          showMessage(profileMessage, "表示名は空にできません。", "error");
-          return;
-        }
+        if (!trimmed) return;
 
         var users = readUsers();
-        if (users[session.email]) {
-          users[session.email].name = trimmed;
+        if (users[currentUser.email]) {
+          users[currentUser.email].name = trimmed;
           writeUsers(users);
         }
-        session.name = trimmed;
-        writeSession(session);
-        renderView();
-        showMessage(profileMessage, "表示名を更新しました。", "info");
+        currentUser.name = trimmed;
+        writeSession(currentUser);
+        renderBoard();
       });
 
-      logoutBtn.addEventListener("click", function () {
+      document.getElementById("logoutBtn").addEventListener("click", function () {
         writeSession(null);
-        renderView();
+        syncScreen();
       });
 
-      renderView();
+      // スコアボードイベント
+      document.getElementById("addPlayerBtn").addEventListener("click", function () {
+        document.getElementById("newPlayerName").value = "プレイヤー" + (board.players.length + 1);
+        document.getElementById("newPlayerScore").value = "0";
+        openModal("addPlayerModal");
+      });
+
+      document.getElementById("addPlayerForm").addEventListener("submit", function (e) {
+        e.preventDefault();
+        var name = document.getElementById("newPlayerName").value.trim();
+        var score = Number(document.getElementById("newPlayerScore").value) || 0;
+        if (!name) return;
+        pushUndo();
+        board.players.push({
+          id: "p_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6),
+          name: name,
+          score: score
+        });
+        saveBoard();
+        closeModal("addPlayerModal");
+        renderBoard();
+      });
+
+      playerGrid.addEventListener("click", function (e) {
+        var btn = e.target.closest("button");
+        if (!btn) return;
+        var card = btn.closest(".player-card");
+        if (!card) return;
+        var pid = card.getAttribute("data-id");
+        var action = btn.getAttribute("data-action");
+        var player = board.players.find(function (p) { return p.id === pid; });
+        if (!player) return;
+
+        if (action === "delta") {
+          pushUndo();
+          player.score += Number(btn.getAttribute("data-delta")) || 0;
+          saveBoard();
+          renderBoard();
+        } else if (action === "rename") {
+          var nextName = prompt("プレイヤー名を入力してください:", player.name);
+          if (nextName === null) return;
+          var trimmed = nextName.trim();
+          if (!trimmed) return;
+          pushUndo();
+          player.name = trimmed;
+          saveBoard();
+          renderBoard();
+        } else if (action === "remove") {
+          if (!confirm(player.name + " を削除しますか？")) return;
+          pushUndo();
+          board.players = board.players.filter(function (p) { return p.id !== pid; });
+          saveBoard();
+          renderBoard();
+        } else if (action === "custom") {
+          document.getElementById("customScoreTitle").textContent = player.name + "（現在: " + player.score + "）";
+          document.getElementById("customScorePlayerId").value = pid;
+          document.getElementById("customScoreValue").value = "";
+          openModal("customScoreModal");
+        }
+      });
+
+      document.getElementById("customScoreForm").addEventListener("submit", function (e) {
+        e.preventDefault();
+        var pid = document.getElementById("customScorePlayerId").value;
+        var val = Number(document.getElementById("customScoreValue").value);
+        if (isNaN(val)) return;
+        var player = board.players.find(function (p) { return p.id === pid; });
+        if (!player) return;
+        pushUndo();
+        player.score += val;
+        saveBoard();
+        closeModal("customScoreModal");
+        renderBoard();
+      });
+
+      document.getElementById("overwriteScoreBtn").addEventListener("click", function () {
+        var pid = document.getElementById("customScorePlayerId").value;
+        var raw = document.getElementById("customScoreValue").value;
+        if (raw === "" || isNaN(Number(raw))) return;
+        var player = board.players.find(function (p) { return p.id === pid; });
+        if (!player) return;
+        pushUndo();
+        player.score = Number(raw);
+        saveBoard();
+        closeModal("customScoreModal");
+        renderBoard();
+      });
+
+      document.getElementById("roundModalBtn").addEventListener("click", function () {
+        var container = document.getElementById("roundInputsContainer");
+        var html = "";
+        for (var i = 0; i < board.players.length; i++) {
+          var p = board.players[i];
+          html +=
+            '<div class="round-row">' +
+              '<span>' + escapeHtml(p.name) + '</span>' +
+              '<input type="number" data-pid="' + escapeHtml(p.id) + '" value="0" required />' +
+            '</div>';
+        }
+        container.innerHTML = html || '<div style="color: var(--muted);">先にプレイヤーを追加してください。</div>';
+        openModal("roundModal");
+      });
+
+      document.getElementById("roundForm").addEventListener("submit", function (e) {
+        e.preventDefault();
+        var inputs = document.querySelectorAll("#roundInputsContainer input");
+        if (inputs.length === 0) return;
+        pushUndo();
+        var summaryParts = [];
+        for (var i = 0; i < inputs.length; i++) {
+          var pid = inputs[i].getAttribute("data-pid");
+          var pts = Number(inputs[i].value) || 0;
+          var p = board.players.find(function (pl) { return pl.id === pid; });
+          if (p) {
+            p.score += pts;
+            summaryParts.push(p.name + ": " + (pts >= 0 ? "+" : "") + pts);
+          }
+        }
+        board.rounds.push({ summary: summaryParts.join(" / ") });
+        saveBoard();
+        closeModal("roundModal");
+        renderBoard();
+      });
+
+      undoBtn.addEventListener("click", function () {
+        if (undoStack.length === 0) return;
+        board = undoStack.pop();
+        saveBoard();
+        renderBoard();
+      });
+
+      toggleRuleBtn.addEventListener("click", function () {
+        pushUndo();
+        board.winRule = board.winRule === "high" ? "low" : "high";
+        saveBoard();
+        renderBoard();
+      });
+
+      document.getElementById("sortRankBtn").addEventListener("click", function () {
+        pushUndo();
+        board.players.sort(function (a, b) {
+          return board.winRule === "high" ? b.score - a.score : a.score - b.score;
+        });
+        saveBoard();
+        renderBoard();
+      });
+
+      document.getElementById("resetScoresBtn").addEventListener("click", function () {
+        if (!confirm("全員のスコアを0にし、ラウンド履歴を消去しますか？")) return;
+        pushUndo();
+        for (var i = 0; i < board.players.length; i++) {
+          board.players[i].score = 0;
+        }
+        board.rounds = [];
+        saveBoard();
+        renderBoard();
+      });
+
+      document.addEventListener("click", function (e) {
+        var closeId = e.target.getAttribute("data-close");
+        if (closeId) {
+          closeModal(closeId);
+          return;
+        }
+        if (e.target.classList.contains("modal-backdrop")) {
+          e.target.classList.add("hidden");
+        }
+      });
+
+      syncScreen();
     })();
   </script>
 </body>
