@@ -2,13 +2,12 @@
   "use strict";
 
   var Scoring = window.BoardScoring;
+  var Auth = window.BoardAuth;
 
-  var STORAGE_USERS_KEY = "sb_users_v1";
-  var STORAGE_SESSION_KEY = "sb_session_v1";
-  var STORAGE_BOARD_PREFIX = "sb_solo_v14_";
-
+  var STORAGE_BOARD_PREFIX = "sb_solo_v15_";
   var BOARD_BASE_WIDTH = 460;
   var CELL_SIZE = 92;
+  var WEEKDAYS = ["日", "月", "火", "水", "木", "金", "土"];
 
   var authMode = "login";
   var currentPage = "score";
@@ -18,15 +17,54 @@
   var currentBoardScale = 1;
   var undoStack = [];
 
-  function getTodayDateStr() {
-    var now = new Date();
+  function pad2(n) {
+    return ("0" + n).slice(-2);
+  }
+
+  function formatDateStr(dateObj) {
     return (
-      now.getFullYear() +
+      dateObj.getFullYear() +
       "-" +
-      ("0" + (now.getMonth() + 1)).slice(-2) +
+      pad2(dateObj.getMonth() + 1) +
       "-" +
-      ("0" + now.getDate()).slice(-2)
+      pad2(dateObj.getDate())
     );
+  }
+
+  function getTodayDateStr() {
+    return formatDateStr(new Date());
+  }
+
+  function shiftDateStr(dateStr, deltaDays) {
+    var parts = String(dateStr || getTodayDateStr()).split("-");
+    var y = Number(parts[0]);
+    var m = Number(parts[1]) - 1;
+    var d = Number(parts[2]);
+    var dt = new Date(y, m, d);
+    if (isNaN(dt.getTime())) {
+      dt = new Date();
+    }
+    dt.setDate(dt.getDate() + (Number(deltaDays) || 0));
+    return formatDateStr(dt);
+  }
+
+  function formatPrettyDate(dateStr) {
+    var parts = String(dateStr || "").split("-");
+    if (parts.length !== 3) return dateStr || "-";
+    var y = Number(parts[0]);
+    var m = Number(parts[1]) - 1;
+    var d = Number(parts[2]);
+    var dt = new Date(y, m, d);
+    if (isNaN(dt.getTime())) return dateStr;
+
+    var w = WEEKDAYS[dt.getDay()];
+    var todayStr = getTodayDateStr();
+    var yesterdayStr = shiftDateStr(todayStr, -1);
+    var tag = "";
+    if (dateStr === todayStr) tag = "（今日）";
+    else if (dateStr === yesterdayStr) tag = "（昨日）";
+
+    return (m + 1) + "月" + d + "日（" + w + "）" + tag;
   }
 
   function updateBoardScale() {
@@ -105,34 +143,6 @@
   var farmEdgesLayer = document.getElementById("farmEdgesLayer");
   var fenceCountBadge = document.getElementById("fenceCountBadge");
   var stableCountBadge = document.getElementById("stableCountBadge");
-
-  function readUsers() {
-    try {
-      return JSON.parse(localStorage.getItem(STORAGE_USERS_KEY) || "{}");
-    } catch (e) {
-      return {};
-    }
-  }
-
-  function writeUsers(users) {
-    localStorage.setItem(STORAGE_USERS_KEY, JSON.stringify(users));
-  }
-
-  function readSession() {
-    try {
-      return JSON.parse(localStorage.getItem(STORAGE_SESSION_KEY) || "null");
-    } catch (e) {
-      return null;
-    }
-  }
-
-  function writeSession(session) {
-    if (session) {
-      localStorage.setItem(STORAGE_SESSION_KEY, JSON.stringify(session));
-    } else {
-      localStorage.removeItem(STORAGE_SESSION_KEY);
-    }
-  }
 
   function loadStateForUser(email) {
     try {
@@ -261,6 +271,24 @@
     return "empty";
   }
 
+  function renderDateControls() {
+    var activeDate = state.playDate || getTodayDateStr();
+    var todayStr = getTodayDateStr();
+    var yesterdayStr = shiftDateStr(todayStr, -1);
+
+    document.getElementById("matchDateInput").value = activeDate;
+    document.getElementById("datePrettyLabel").textContent = formatPrettyDate(activeDate);
+
+    var presetBtns = document.querySelectorAll("#dateQuickBar [data-date-preset]");
+    for (var i = 0; i < presetBtns.length; i++) {
+      var preset = presetBtns[i].getAttribute("data-date-preset");
+      var isMatch =
+        (preset === "today" && activeDate === todayStr) ||
+        (preset === "yesterday" && activeDate === yesterdayStr);
+      presetBtns[i].classList.toggle("active-preset", isMatch);
+    }
+  }
+
   function renderMajorImprovementsUI(stats) {
     var details = stats.majorDetails;
     var btns = document.querySelectorAll("#majorCardsGrid .major-card-btn");
@@ -347,7 +375,7 @@
     var stats = calculateFarmStats(farm);
     renderMajorImprovementsUI(stats);
 
-    document.getElementById("matchDateInput").value = state.playDate || getTodayDateStr();
+    renderDateControls();
     document.getElementById("freeMemoInput").value = state.memo || "";
 
     document.getElementById("statHouses").textContent = stats.totalRooms + "部屋 (" + formatSignedPts(stats.housePoints) + ")";
@@ -400,7 +428,7 @@
     var html = "";
     for (var i = 0; i < state.matches.length; i++) {
       var m = state.matches[i];
-      var displayDate = m.playDate || m.dateText || "";
+      var displayDate = m.playDate ? formatPrettyDate(m.playDate) + " (" + m.playDate + ")" : (m.dateText || "");
       html +=
         '<article class="match-card" data-match-id="' + escapeHtml(m.id) + '">' +
           '<div class="match-top">' +
@@ -488,7 +516,7 @@
   }
 
   function syncScreen() {
-    currentUser = readSession();
+    currentUser = Auth.readSession();
     if (currentUser && currentUser.email) {
       authWrapper.classList.add("hidden");
       appShell.classList.remove("hidden");
@@ -504,6 +532,26 @@
   document.getElementById("matchDateInput").addEventListener("change", function (e) {
     state.playDate = e.target.value || getTodayDateStr();
     saveState();
+    renderDateControls();
+  });
+
+  document.getElementById("dateQuickBar").addEventListener("click", function (e) {
+    var btn = e.target.closest("button");
+    if (!btn) return;
+
+    var preset = btn.getAttribute("data-date-preset");
+    var step = btn.getAttribute("data-date-step");
+
+    if (preset === "today") {
+      state.playDate = getTodayDateStr();
+    } else if (preset === "yesterday") {
+      state.playDate = shiftDateStr(getTodayDateStr(), -1);
+    } else if (step !== null) {
+      state.playDate = shiftDateStr(state.playDate || getTodayDateStr(), Number(step));
+    }
+
+    saveState();
+    renderDateControls();
   });
 
   document.getElementById("freeMemoInput").addEventListener("input", function (e) {
@@ -567,42 +615,15 @@
     e.preventDefault();
     hideAuthError();
 
-    var email = emailInput.value.trim().toLowerCase();
-    var password = passwordInput.value;
-    var displayName = displayNameInput.value.trim();
+    var result = authMode === "register"
+      ? Auth.register(emailInput.value, passwordInput.value, displayNameInput.value)
+      : Auth.login(emailInput.value, passwordInput.value);
 
-    if (!email || email.indexOf("@") === -1) {
-      showAuthError("有効なメールアドレスを入力してください。");
-      return;
-    }
-    if (password.length < 4) {
-      showAuthError("パスワードは4文字以上で入力してください。");
+    if (!result.ok) {
+      showAuthError(result.error);
       return;
     }
 
-    var users = readUsers();
-
-    if (authMode === "register") {
-      if (users[email]) {
-        showAuthError("このメールアドレスはすでに登録されています。");
-        return;
-      }
-      var name = displayName || email.split("@")[0];
-      users[email] = { email: email, password: password, name: name };
-      writeUsers(users);
-      writeSession({ email: email, name: name });
-      authForm.reset();
-      syncScreen();
-      return;
-    }
-
-    var found = users[email];
-    if (!found || found.password !== password) {
-      showAuthError("メールアドレスまたはパスワードが正しくありません。");
-      return;
-    }
-
-    writeSession({ email: found.email, name: found.name });
     authForm.reset();
     syncScreen();
   });
@@ -611,23 +632,17 @@
     if (!currentUser) return;
     var nextName = prompt("新しい表示名を入力してください:", currentUser.name || "");
     if (nextName === null) return;
-    var trimmed = nextName.trim();
-    if (!trimmed) return;
+    var updated = Auth.updateDisplayName(currentUser.email, nextName);
+    if (!updated) return;
 
-    var users = readUsers();
-    if (users[currentUser.email]) {
-      users[currentUser.email].name = trimmed;
-      writeUsers(users);
-    }
-    currentUser.name = trimmed;
-    state.playerName = trimmed;
-    writeSession(currentUser);
+    currentUser = updated;
+    state.playerName = updated.name;
     saveState();
     renderCurrentPage();
   });
 
   document.getElementById("logoutBtn").addEventListener("click", function () {
-    writeSession(null);
+    Auth.logout();
     syncScreen();
   });
 
@@ -638,7 +653,9 @@
     renderFarmBoard();
   });
 
+  // 「柵の設置」選択時のみ枠線クリックで柵を操作
   farmEdgesLayer.addEventListener("click", function (e) {
+    if (selectedTool !== "fence") return;
     var lineEl = e.target.closest(".fence-line");
     if (!lineEl) return;
     var farm = Scoring.ensureFarm(state.farm);
@@ -675,6 +692,7 @@
     var cell = farm[idx];
     if (!cell) return;
 
+    // 「柵の設置」が選ばれていないときは柵を置かない
     if (selectedTool === "fence") {
       var r = Math.floor(idx / Scoring.COLS);
       var c = idx % Scoring.COLS;
@@ -848,10 +866,10 @@
     var now = new Date();
     var dateText =
       now.getFullYear() + "/" +
-      ("0" + (now.getMonth() + 1)).slice(-2) + "/" +
-      ("0" + now.getDate()).slice(-2) + " " +
-      ("0" + now.getHours()).slice(-2) + ":" +
-      ("0" + now.getMinutes()).slice(-2);
+      pad2(now.getMonth() + 1) + "/" +
+      pad2(now.getDate()) + " " +
+      pad2(now.getHours()) + ":" +
+      pad2(now.getMinutes());
 
     var chosenDate = document.getElementById("matchDateInput").value || state.playDate || getTodayDateStr();
     var chosenMemo = document.getElementById("freeMemoInput").value || "";
