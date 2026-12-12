@@ -8,11 +8,13 @@
     :root {
       --bg: #0f172a;
       --surface: #1e293b;
+      --surface-2: #162032;
       --border: #334155;
       --text: #f8fafc;
       --muted: #94a3b8;
       --primary: #3b82f6;
       --primary-hover: #2563eb;
+      --success: #10b981;
       --danger: #ef4444;
       --gold: #f59e0b;
       --gold-bg: rgba(245, 158, 11, 0.12);
@@ -145,6 +147,18 @@
       background: var(--primary-hover);
     }
 
+    .btn-success {
+      background: var(--success);
+      color: #052e16;
+      padding: 9px 13px;
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+
+    .btn-success:hover:not(:disabled) {
+      filter: brightness(1.06);
+    }
+
     .btn-secondary {
       background: #334155;
       color: var(--text);
@@ -178,7 +192,7 @@
       border: 1px solid rgba(239, 68, 68, 0.35);
     }
 
-    /* スコアボード画面 */
+    /* アプリ画面 */
     .app-shell {
       min-height: 100vh;
       display: flex;
@@ -188,14 +202,14 @@
     header {
       background: var(--surface);
       border-bottom: 1px solid var(--border);
-      padding: 14px 20px;
+      padding: 12px 20px;
       position: sticky;
       top: 0;
       z-index: 20;
     }
 
     .header-inner {
-      max-width: 1040px;
+      max-width: 1080px;
       margin: 0 auto;
       display: flex;
       flex-wrap: wrap;
@@ -205,8 +219,31 @@
     }
 
     .app-title {
-      font-size: 1.2rem;
+      font-size: 1.15rem;
       font-weight: 700;
+    }
+
+    .nav-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      background: var(--bg);
+      padding: 4px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    .nav-tab {
+      background: transparent;
+      color: var(--muted);
+      padding: 7px 14px;
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+
+    .nav-tab.active {
+      background: var(--primary);
+      color: #fff;
     }
 
     .header-right {
@@ -224,11 +261,16 @@
       font-size: 0.85rem;
     }
 
-    .toolbar {
-      max-width: 1040px;
+    main {
+      max-width: 1080px;
       width: 100%;
-      margin: 18px auto 0;
+      margin: 18px auto;
       padding: 0 20px;
+      flex: 1;
+    }
+
+    .toolbar {
+      margin-bottom: 18px;
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
@@ -240,14 +282,6 @@
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
-    }
-
-    main {
-      max-width: 1040px;
-      width: 100%;
-      margin: 18px auto;
-      padding: 0 20px;
-      flex: 1;
     }
 
     .player-grid {
@@ -367,19 +401,21 @@
       background: rgba(239, 68, 68, 0.25);
     }
 
-    .history-section {
-      margin-top: 26px;
+    .panel {
+      margin-top: 22px;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 14px;
       padding: 18px;
     }
 
-    .history-header {
+    .panel-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 12px;
+      gap: 12px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
     }
 
     .history-list {
@@ -399,6 +435,88 @@
       display: flex;
       justify-content: space-between;
       gap: 12px;
+    }
+
+    /* 過去の記録カード */
+    .match-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .match-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+    }
+
+    .match-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .match-meta {
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .match-scores {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .match-score-chip {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 0.9rem;
+    }
+
+    .match-score-chip.winner {
+      border-color: var(--gold);
+      background: var(--gold-bg);
+      font-weight: 700;
+    }
+
+    /* ランキングテーブル */
+    .rank-table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+    }
+
+    th, td {
+      padding: 12px 14px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      background: var(--surface-2);
+    }
+
+    tr.rank-1 td:first-child {
+      color: var(--gold);
+      font-weight: 800;
+    }
+
+    .num-col {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
     }
 
     .empty-state {
@@ -521,11 +639,18 @@
     </section>
   </div>
 
-  <!-- スコアボード画面 -->
+  <!-- アプリ画面 -->
   <div id="appShell" class="app-shell hidden">
     <header>
       <div class="header-inner">
         <div class="app-title">🏆 ゲームスコアボード</div>
+
+        <nav class="nav-tabs" aria-label="ページ切替">
+          <button type="button" class="nav-tab active" data-page="score">得点計算</button>
+          <button type="button" class="nav-tab" data-page="history">過去の記録</button>
+          <button type="button" class="nav-tab" data-page="ranking">ランキング</button>
+        </nav>
+
         <div class="header-right">
           <span class="user-pill" id="headerUserLabel">👤 -</span>
           <button type="button" class="btn-secondary" id="editUserNameBtn">名前変更</button>
@@ -534,28 +659,64 @@
       </div>
     </header>
 
-    <div class="toolbar">
-      <div class="toolbar-group">
-        <button type="button" class="btn-primary" id="addPlayerBtn">＋ プレイヤー追加</button>
-        <button type="button" class="btn-secondary" id="roundModalBtn">📝 ラウンド一括入力</button>
-        <button type="button" class="btn-secondary" id="undoBtn" disabled>↩ 元に戻す</button>
-      </div>
-      <div class="toolbar-group">
-        <button type="button" class="btn-secondary" id="toggleRuleBtn">ルール: 高得点勝利</button>
-        <button type="button" class="btn-secondary" id="sortRankBtn">順位順に並べ替え</button>
-        <button type="button" class="btn-danger" id="resetScoresBtn">スコアリセット</button>
-      </div>
-    </div>
-
     <main>
-      <div id="playerGrid" class="player-grid"></div>
-
-      <section class="history-section">
-        <div class="history-header">
-          <strong>ラウンド履歴</strong>
-          <span id="roundCountLabel" style="font-size: 0.85rem; color: var(--muted);">0 ラウンド</span>
+      <!-- 1ページ目: 得点計算 -->
+      <section id="pageScore">
+        <div class="toolbar">
+          <div class="toolbar-group">
+            <button type="button" class="btn-primary" id="addPlayerBtn">＋ プレイヤー追加</button>
+            <button type="button" class="btn-secondary" id="roundModalBtn">📝 ラウンド一括入力</button>
+            <button type="button" class="btn-secondary" id="undoBtn" disabled>↩ 元に戻す</button>
+            <button type="button" class="btn-success" id="saveMatchBtn">💾 試合を保存して履歴に追加</button>
+          </div>
+          <div class="toolbar-group">
+            <button type="button" class="btn-secondary" id="toggleRuleBtn">ルール: 高得点勝利</button>
+            <button type="button" class="btn-secondary" id="sortRankBtn">順位順に並べ替え</button>
+            <button type="button" class="btn-danger" id="resetScoresBtn">スコアリセット</button>
+          </div>
         </div>
-        <div id="historyList" class="history-list"></div>
+
+        <div id="playerGrid" class="player-grid"></div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <strong>ラウンド履歴</strong>
+            <span id="roundCountLabel" style="font-size: 0.85rem; color: var(--muted);">0 ラウンド</span>
+          </div>
+          <div id="historyList" class="history-list"></div>
+        </div>
+      </section>
+
+      <!-- 2ページ目: 過去の記録 -->
+      <section id="pageHistory" class="hidden">
+        <div class="panel" style="margin-top: 0;">
+          <div class="panel-header">
+            <div>
+              <h2 style="font-size: 1.15rem;">過去の試合記録</h2>
+              <p style="font-size: 0.85rem; color: var(--muted);">保存した試合の確認・得点計算画面への復元ができます</p>
+            </div>
+            <button type="button" class="btn-danger" id="clearMatchesBtn">全記録を削除</button>
+          </div>
+          <div id="matchList" class="match-list"></div>
+        </div>
+      </section>
+
+      <!-- 3ページ目: ランキング -->
+      <section id="pageRanking" class="hidden">
+        <div class="panel" style="margin-top: 0;">
+          <div class="panel-header">
+            <div>
+              <h2 style="font-size: 1.15rem;">プレイヤーランキング</h2>
+              <p style="font-size: 0.85rem; color: var(--muted);">過去の試合記録をもとに集計しています</p>
+            </div>
+            <div class="toolbar-group">
+              <button type="button" class="btn-secondary" id="rankByTotalBtn">総得点順</button>
+              <button type="button" class="btn-secondary" id="rankByWinsBtn">勝利数順</button>
+              <button type="button" class="btn-secondary" id="rankByAvgBtn">平均点順</button>
+            </div>
+          </div>
+          <div id="rankingContainer" class="rank-table-wrap"></div>
+        </div>
       </section>
     </main>
 
@@ -633,9 +794,11 @@
 
       var STORAGE_USERS_KEY = "sb_users_v1";
       var STORAGE_SESSION_KEY = "sb_session_v1";
-      var STORAGE_BOARD_PREFIX = "sb_board_v1_";
+      var STORAGE_BOARD_PREFIX = "sb_board_v2_";
 
       var authMode = "login";
+      var currentPage = "score"; // "score" | "history" | "ranking"
+      var rankSortKey = "total"; // "total" | "wins" | "avg"
       var currentUser = null;
       var undoStack = [];
 
@@ -645,11 +808,16 @@
           { id: "p2", name: "プレイヤー2", score: 0 }
         ],
         winRule: "high",
-        rounds: []
+        rounds: [],
+        matches: []
       };
 
       var authWrapper = document.getElementById("authWrapper");
       var appShell = document.getElementById("appShell");
+      var pageScore = document.getElementById("pageScore");
+      var pageHistory = document.getElementById("pageHistory");
+      var pageRanking = document.getElementById("pageRanking");
+
       var tabLogin = document.getElementById("tabLogin");
       var tabRegister = document.getElementById("tabRegister");
       var nameField = document.getElementById("nameField");
@@ -664,6 +832,8 @@
       var playerGrid = document.getElementById("playerGrid");
       var historyList = document.getElementById("historyList");
       var roundCountLabel = document.getElementById("roundCountLabel");
+      var matchList = document.getElementById("matchList");
+      var rankingContainer = document.getElementById("rankingContainer");
       var undoBtn = document.getElementById("undoBtn");
       var toggleRuleBtn = document.getElementById("toggleRuleBtn");
 
@@ -702,7 +872,8 @@
             { id: "p2", name: "プレイヤー2", score: 0 }
           ],
           winRule: "high",
-          rounds: []
+          rounds: [],
+          matches: []
         };
       }
 
@@ -716,7 +887,8 @@
             board = {
               players: Array.isArray(parsed.players) ? parsed.players : [],
               winRule: parsed.winRule === "low" ? "low" : "high",
-              rounds: Array.isArray(parsed.rounds) ? parsed.rounds : []
+              rounds: Array.isArray(parsed.rounds) ? parsed.rounds : [],
+              matches: Array.isArray(parsed.matches) ? parsed.matches : []
             };
           }
         } catch (e) {
@@ -734,7 +906,11 @@
       }
 
       function pushUndo() {
-        undoStack.push(JSON.parse(JSON.stringify(board)));
+        undoStack.push(JSON.parse(JSON.stringify({
+          players: board.players,
+          winRule: board.winRule,
+          rounds: board.rounds
+        })));
         if (undoStack.length > 30) {
           undoStack.shift();
         }
@@ -760,6 +936,19 @@
         authSubmitBtn.textContent = isReg ? "アカウント作成" : "ログイン";
       }
 
+      function setPage(pageName) {
+        currentPage = pageName;
+        var navButtons = document.querySelectorAll(".nav-tab");
+        for (var i = 0; i < navButtons.length; i++) {
+          navButtons[i].classList.toggle("active", navButtons[i].getAttribute("data-page") === pageName);
+        }
+        pageScore.classList.toggle("hidden", pageName !== "score");
+        pageHistory.classList.toggle("hidden", pageName !== "history");
+        pageRanking.classList.toggle("hidden", pageName !== "ranking");
+
+        renderCurrentPage();
+      }
+
       function openModal(id) {
         var el = document.getElementById(id);
         if (el) el.classList.remove("hidden");
@@ -779,36 +968,32 @@
           .replace(/'/g, "&#39;");
       }
 
-      function getLeaderIds() {
-        if (board.players.length === 0) return [];
-        var best = board.players[0].score;
-        for (var i = 1; i < board.players.length; i++) {
-          var s = board.players[i].score;
-          if (board.winRule === "high" ? s > best : s < best) {
+      function getLeadersFromPlayers(players, winRule) {
+        if (!players || players.length === 0) return [];
+        var best = players[0].score;
+        for (var i = 1; i < players.length; i++) {
+          var s = players[i].score;
+          if (winRule === "high" ? s > best : s < best) {
             best = s;
           }
         }
-        return board.players
+        return players
           .filter(function (p) { return p.score === best; })
-          .map(function (p) { return p.id; });
+          .map(function (p) { return p.name; });
       }
 
-      function renderBoard() {
-        if (!currentUser) return;
-
-        headerUserLabel.textContent = "👤 " + (currentUser.name || currentUser.email);
-        footerStatus.textContent = "ログイン中: " + currentUser.email + "（自動保存中）";
+      function renderScorePage() {
         toggleRuleBtn.textContent = board.winRule === "high" ? "ルール: 高得点勝利" : "ルール: 低得点勝利";
         undoBtn.disabled = undoStack.length === 0;
 
         if (board.players.length === 0) {
           playerGrid.innerHTML = '<div class="empty-state" style="grid-column: 1 / -1;">プレイヤーがいません。「＋ プレイヤー追加」から追加してください。</div>';
         } else {
-          var leaders = getLeaderIds();
+          var leaderNames = getLeadersFromPlayers(board.players, board.winRule);
           var html = "";
           for (var i = 0; i < board.players.length; i++) {
             var p = board.players[i];
-            var isLeader = leaders.indexOf(p.id) !== -1 && board.players.length > 1;
+            var isLeader = leaderNames.indexOf(p.name) !== -1 && board.players.length > 1;
             html +=
               '<article class="player-card' + (isLeader ? " is-leader" : "") + '" data-id="' + escapeHtml(p.id) + '">' +
                 '<div class="card-top">' +
@@ -835,7 +1020,7 @@
 
         roundCountLabel.textContent = board.rounds.length + " ラウンド";
         if (board.rounds.length === 0) {
-          historyList.innerHTML = '<div style="color: var(--muted); font-size: 0.88rem;">まだ記録はありません。</div>';
+          historyList.innerHTML = '<div style="color: var(--muted); font-size: 0.88rem;">まだラウンド記録はありません。</div>';
         } else {
           var rHtml = "";
           for (var r = board.rounds.length - 1; r >= 0; r--) {
@@ -849,13 +1034,146 @@
         }
       }
 
+      function renderHistoryPage() {
+        if (!board.matches || board.matches.length === 0) {
+          matchList.innerHTML = '<div class="empty-state">まだ保存された試合記録はありません。「得点計算」画面の「💾 試合を保存して履歴に追加」から保存できます。</div>';
+          return;
+        }
+
+        var html = "";
+        for (var i = 0; i < board.matches.length; i++) {
+          var m = board.matches[i];
+          var sorted = m.players.slice().sort(function (a, b) {
+            return m.winRule === "high" ? b.score - a.score : a.score - b.score;
+          });
+          var winners = getLeadersFromPlayers(m.players, m.winRule);
+
+          var chipsHtml = "";
+          for (var j = 0; j < sorted.length; j++) {
+            var sp = sorted[j];
+            var isWin = winners.indexOf(sp.name) !== -1;
+            chipsHtml +=
+              '<span class="match-score-chip' + (isWin ? " winner" : "") + '">' +
+                (isWin ? "👑 " : "") + escapeHtml(sp.name) + ": <strong>" + sp.score + "</strong>" +
+              '</span>';
+          }
+
+          html +=
+            '<article class="match-card" data-match-id="' + escapeHtml(m.id) + '">' +
+              '<div class="match-top">' +
+                '<div>' +
+                  '<strong>第' + (board.matches.length - i) + '回 / ' + escapeHtml(m.dateText) + '</strong>' +
+                  '<div class="match-meta">ルール: ' + (m.winRule === "high" ? "高得点勝利" : "低得点勝利") + ' / ラウンド数: ' + (m.rounds ? m.rounds.length : 0) + '</div>' +
+                '</div>' +
+                '<div class="toolbar-group">' +
+                  '<button type="button" class="btn-secondary" data-match-action="restore">この試合を復元</button>' +
+                  '<button type="button" class="btn-danger" data-match-action="delete">削除</button>' +
+                '</div>' +
+              '</div>' +
+              '<div class="match-scores">' + chipsHtml + '</div>' +
+            '</article>';
+        }
+        matchList.innerHTML = html;
+      }
+
+      function renderRankingPage() {
+        var statsMap = {};
+
+        for (var i = 0; i < board.matches.length; i++) {
+          var m = board.matches[i];
+          var winners = getLeadersFromPlayers(m.players, m.winRule);
+          for (var j = 0; j < m.players.length; j++) {
+            var p = m.players[j];
+            var key = p.name.trim();
+            if (!key) continue;
+            if (!statsMap[key]) {
+              statsMap[key] = {
+                name: key,
+                total: 0,
+                wins: 0,
+                games: 0
+              };
+            }
+            statsMap[key].total += Number(p.score) || 0;
+            statsMap[key].games += 1;
+            if (winners.indexOf(p.name) !== -1) {
+              statsMap[key].wins += 1;
+            }
+          }
+        }
+
+        var list = Object.keys(statsMap).map(function (k) {
+          var item = statsMap[k];
+          item.avg = item.games > 0 ? item.total / item.games : 0;
+          return item;
+        });
+
+        if (list.length === 0) {
+          rankingContainer.innerHTML = '<div class="empty-state">集計対象の試合記録がありません。試合を保存するとランキングが集計されます。</div>';
+          return;
+        }
+
+        list.sort(function (a, b) {
+          if (rankSortKey === "wins") {
+            return b.wins - a.wins || b.total - a.total;
+          }
+          if (rankSortKey === "avg") {
+            return b.avg - a.avg || b.total - a.total;
+          }
+          return b.total - a.total || b.wins - a.wins;
+        });
+
+        var rowsHtml = "";
+        for (var r = 0; r < list.length; r++) {
+          var row = list[r];
+          rowsHtml +=
+            '<tr class="' + (r === 0 ? "rank-1" : "") + '">' +
+              '<td>' + (r === 0 ? "👑 1位" : (r + 1) + "位") + '</td>' +
+              '<td><strong>' + escapeHtml(row.name) + '</strong></td>' +
+              '<td class="num-col">' + row.total + '</td>' +
+              '<td class="num-col">' + row.wins + '</td>' +
+              '<td class="num-col">' + row.games + '</td>' +
+              '<td class="num-col">' + row.avg.toFixed(1) + '</td>' +
+            '</tr>';
+        }
+
+        rankingContainer.innerHTML =
+          '<table>' +
+            '<thead>' +
+              '<tr>' +
+                '<th>順位</th>' +
+                '<th>プレイヤー</th>' +
+                '<th class="num-col">総得点</th>' +
+                '<th class="num-col">1位回数</th>' +
+                '<th class="num-col">試合数</th>' +
+                '<th class="num-col">平均点</th>' +
+              '</tr>' +
+            '</thead>' +
+            '<tbody>' + rowsHtml + '</tbody>' +
+          '</table>';
+      }
+
+      function renderCurrentPage() {
+        if (!currentUser) return;
+        headerUserLabel.textContent = "👤 " + (currentUser.name || currentUser.email);
+        footerStatus.textContent = "ログイン中: " + currentUser.email + "（保存済み試合数: " + board.matches.length + "）";
+
+        if (currentPage === "score") {
+          renderScorePage();
+        } else if (currentPage === "history") {
+          renderHistoryPage();
+        } else if (currentPage === "ranking") {
+          renderRankingPage();
+        }
+      }
+
       function syncScreen() {
         currentUser = readSession();
         if (currentUser && currentUser.email) {
           authWrapper.classList.add("hidden");
           appShell.classList.remove("hidden");
           loadBoardForUser(currentUser.email);
-          renderBoard();
+          setPage(currentPage);
         } else {
           appShell.classList.add("hidden");
           authWrapper.classList.remove("hidden");
@@ -863,6 +1181,14 @@
         }
       }
 
+      // ナビゲーション切替
+      document.querySelector(".nav-tabs").addEventListener("click", function (e) {
+        var btn = e.target.closest(".nav-tab");
+        if (!btn) return;
+        setPage(btn.getAttribute("data-page"));
+      });
+
+      // 認証イベント
       tabLogin.addEventListener("click", function () { setAuthMode("login"); });
       tabRegister.addEventListener("click", function () { setAuthMode("register"); });
 
@@ -924,7 +1250,7 @@
         }
         currentUser.name = trimmed;
         writeSession(currentUser);
-        renderBoard();
+        renderCurrentPage();
       });
 
       document.getElementById("logoutBtn").addEventListener("click", function () {
@@ -932,6 +1258,7 @@
         syncScreen();
       });
 
+      // 1ページ目: 得点計算イベント
       document.getElementById("addPlayerBtn").addEventListener("click", function () {
         document.getElementById("newPlayerName").value = "プレイヤー" + (board.players.length + 1);
         document.getElementById("newPlayerScore").value = "0";
@@ -951,7 +1278,7 @@
         });
         saveBoard();
         closeModal("addPlayerModal");
-        renderBoard();
+        renderCurrentPage();
       });
 
       playerGrid.addEventListener("click", function (e) {
@@ -968,7 +1295,7 @@
           pushUndo();
           player.score += Number(btn.getAttribute("data-delta")) || 0;
           saveBoard();
-          renderBoard();
+          renderCurrentPage();
         } else if (action === "rename") {
           var nextName = prompt("プレイヤー名を入力してください:", player.name);
           if (nextName === null) return;
@@ -977,13 +1304,13 @@
           pushUndo();
           player.name = trimmed;
           saveBoard();
-          renderBoard();
+          renderCurrentPage();
         } else if (action === "remove") {
           if (!confirm(player.name + " を削除しますか？")) return;
           pushUndo();
           board.players = board.players.filter(function (p) { return p.id !== pid; });
           saveBoard();
-          renderBoard();
+          renderCurrentPage();
         } else if (action === "custom") {
           document.getElementById("customScoreTitle").textContent = player.name + "（現在: " + player.score + "）";
           document.getElementById("customScorePlayerId").value = pid;
@@ -1003,7 +1330,7 @@
         player.score += val;
         saveBoard();
         closeModal("customScoreModal");
-        renderBoard();
+        renderCurrentPage();
       });
 
       document.getElementById("overwriteScoreBtn").addEventListener("click", function () {
@@ -1016,7 +1343,7 @@
         player.score = Number(raw);
         saveBoard();
         closeModal("customScoreModal");
-        renderBoard();
+        renderCurrentPage();
       });
 
       document.getElementById("roundModalBtn").addEventListener("click", function () {
@@ -1052,21 +1379,24 @@
         board.rounds.push({ summary: summaryParts.join(" / ") });
         saveBoard();
         closeModal("roundModal");
-        renderBoard();
+        renderCurrentPage();
       });
 
       undoBtn.addEventListener("click", function () {
         if (undoStack.length === 0) return;
-        board = undoStack.pop();
+        var prev = undoStack.pop();
+        board.players = prev.players;
+        board.winRule = prev.winRule;
+        board.rounds = prev.rounds;
         saveBoard();
-        renderBoard();
+        renderCurrentPage();
       });
 
       toggleRuleBtn.addEventListener("click", function () {
         pushUndo();
         board.winRule = board.winRule === "high" ? "low" : "high";
         saveBoard();
-        renderBoard();
+        renderCurrentPage();
       });
 
       document.getElementById("sortRankBtn").addEventListener("click", function () {
@@ -1075,20 +1405,98 @@
           return board.winRule === "high" ? b.score - a.score : a.score - b.score;
         });
         saveBoard();
-        renderBoard();
+        renderCurrentPage();
       });
 
       document.getElementById("resetScoresBtn").addEventListener("click", function () {
-        if (!confirm("全員のスコアを0にし、ラウンド履歴を消去しますか？")) return;
+        if (!confirm("現在のスコアを0にし、ラウンド履歴を消去しますか？")) return;
         pushUndo();
         for (var i = 0; i < board.players.length; i++) {
           board.players[i].score = 0;
         }
         board.rounds = [];
         saveBoard();
-        renderBoard();
+        renderCurrentPage();
       });
 
+      document.getElementById("saveMatchBtn").addEventListener("click", function () {
+        if (board.players.length === 0) {
+          alert("プレイヤーがいないため保存できません。");
+          return;
+        }
+        var now = new Date();
+        var dateText =
+          now.getFullYear() + "/" +
+          ("0" + (now.getMonth() + 1)).slice(-2) + "/" +
+          ("0" + now.getDate()).slice(-2) + " " +
+          ("0" + now.getHours()).slice(-2) + ":" +
+          ("0" + now.getMinutes()).slice(-2);
+
+        board.matches.unshift({
+          id: "m_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6),
+          dateText: dateText,
+          winRule: board.winRule,
+          players: JSON.parse(JSON.stringify(board.players)),
+          rounds: JSON.parse(JSON.stringify(board.rounds))
+        });
+
+        saveBoard();
+        renderCurrentPage();
+        alert("試合を「過去の記録」と「ランキング」に保存しました。");
+      });
+
+      // 2ページ目: 過去の記録イベント
+      matchList.addEventListener("click", function (e) {
+        var btn = e.target.closest("button");
+        if (!btn) return;
+        var card = btn.closest(".match-card");
+        if (!card) return;
+        var mid = card.getAttribute("data-match-id");
+        var action = btn.getAttribute("data-match-action");
+        var target = board.matches.find(function (m) { return m.id === mid; });
+        if (!target) return;
+
+        if (action === "restore") {
+          if (!confirm("この試合のスコアとラウンド履歴を得点計算画面に復元しますか？")) return;
+          pushUndo();
+          board.players = JSON.parse(JSON.stringify(target.players));
+          board.winRule = target.winRule;
+          board.rounds = JSON.parse(JSON.stringify(target.rounds || []));
+          saveBoard();
+          setPage("score");
+        } else if (action === "delete") {
+          if (!confirm("この試合記録を削除しますか？")) return;
+          board.matches = board.matches.filter(function (m) { return m.id !== mid; });
+          saveBoard();
+          renderCurrentPage();
+        }
+      });
+
+      document.getElementById("clearMatchesBtn").addEventListener("click", function () {
+        if (board.matches.length === 0) return;
+        if (!confirm("過去の試合記録とランキング集計データをすべて削除しますか？")) return;
+        board.matches = [];
+        saveBoard();
+        renderCurrentPage();
+      });
+
+      // 3ページ目: ランキング並び替え
+      document.getElementById("rankByTotalBtn").addEventListener("click", function () {
+        rankSortKey = "total";
+        renderRankingPage();
+      });
+
+      document.getElementById("rankByWinsBtn").addEventListener("click", function () {
+        rankSortKey = "wins";
+        renderRankingPage();
+      });
+
+      document.getElementById("rankByAvgBtn").addEventListener("click", function () {
+        rankSortKey = "avg";
+        renderRankingPage();
+      });
+
+      // モーダル閉じる
       document.addEventListener("click", function (e) {
         var closeId = e.target.getAttribute("data-close");
         if (closeId) {
