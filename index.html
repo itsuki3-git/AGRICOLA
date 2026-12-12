@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ゲームスコアボード（3×5盤面・盤面下に人の数等入力欄）</title>
+  <title>ゲームスコアボード（3×5盤面・6列カウンター対応）</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -371,45 +371,92 @@
       overflow-x: auto;
     }
 
-    /* 盤面下の入力エリア */
-    .below-board-inputs {
-      background: var(--bg);
+    /* 盤面下の6列カウンター表 */
+    .below-counter-table-wrap {
+      overflow-x: auto;
+      border-radius: 10px;
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px;
+      background: var(--bg);
     }
 
-    .below-inputs-title {
-      font-size: 0.92rem;
+    .below-counter-table {
+      width: 100%;
+      min-width: 460px;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+
+    .below-counter-table th,
+    .below-counter-table td {
+      border: 1px solid var(--border);
+      padding: 8px 6px;
+      text-align: center;
+      vertical-align: middle;
+    }
+
+    .below-counter-table th {
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.82rem;
       font-weight: 700;
-      margin-bottom: 10px;
+      line-height: 1.3;
+    }
+
+    .counter-icon-emoji {
+      display: block;
+      font-size: 1.25rem;
+      margin-bottom: 2px;
+    }
+
+    .counter-val-cell {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--text);
+      background: var(--bg);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .counter-step-cell {
+      background: var(--surface-2);
+    }
+
+    .counter-step-btns {
       display: flex;
-      justify-content: space-between;
+      justify-content: center;
       align-items: center;
-      flex-wrap: wrap;
       gap: 6px;
     }
 
-    .below-inputs-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 10px;
+    .step-pm-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 7px;
+      font-size: 1.1rem;
+      font-weight: 800;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
     }
 
-    @media (max-width: 640px) {
-      .below-inputs-grid {
-        grid-template-columns: 1fr;
-      }
+    .step-plus-btn {
+      background: rgba(16, 185, 129, 0.22);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.45);
     }
 
-    .mini-field label {
-      font-size: 0.78rem;
-      margin-bottom: 4px;
+    .step-plus-btn:hover {
+      background: rgba(16, 185, 129, 0.35);
     }
 
-    .mini-field input {
-      padding: 8px 10px;
-      font-size: 0.9rem;
+    .step-minus-btn {
+      background: rgba(239, 68, 68, 0.2);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.45);
+    }
+
+    .step-minus-btn:hover {
+      background: rgba(239, 68, 68, 0.32);
     }
 
     /* 共有辺1本描画用ステージ（3行 x 5列 = 460 x 276） */
@@ -566,13 +613,13 @@
       padding: 14px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 9px;
     }
 
     .summary-row {
       display: flex;
       justify-content: space-between;
-      font-size: 0.86rem;
+      font-size: 0.85rem;
       color: var(--muted);
     }
 
@@ -939,7 +986,7 @@
           </div>
 
           <p class="tool-help" id="toolHelpText">
-            柵で囲まれた牧場空間の数（0個:-1点 / 1個:1点 / 2個:2点 / 3個:3点 / 4個以上:4点）で得点計算します。
+            柵で囲まれた牧場空間の数（0個:-1点 / 1個:1点 / 2個:2点 / 3個:3点 / 4個以上:4点）と、盤面下の各項目カウンターで得点計算します。
           </p>
 
           <div class="farm-layout">
@@ -951,26 +998,68 @@
                 </div>
               </div>
 
-              <!-- 盤面の下に「人の数」などを入力するエリア -->
-              <div class="below-board-inputs">
-                <div class="below-inputs-title">
-                  <span>人の数・補正点入力</span>
-                  <span id="belowPeopleScorePreview" style="color: var(--gold); font-size: 0.85rem;">+0 点</span>
-                </div>
-                <div class="below-inputs-grid">
-                  <div class="mini-field">
-                    <label for="peopleCountInput">人の数</label>
-                    <input type="number" id="peopleCountInput" min="0" step="1" value="0" />
-                  </div>
-                  <div class="mini-field">
-                    <label for="peoplePointsPerInput">1人あたりの点数</label>
-                    <input type="number" id="peoplePointsPerInput" step="1" value="3" />
-                  </div>
-                  <div class="mini-field">
-                    <label for="extraBonusInput">追加ボーナス点</label>
-                    <input type="number" id="extraBonusInput" step="1" value="0" />
-                  </div>
-                </div>
+              <!-- 盤面の下に6列カウンター（人・羊・猪・牛・小麦・野菜） -->
+              <div class="below-counter-table-wrap" id="belowCounterArea">
+                <table class="below-counter-table" aria-label="人・動物・作物カウンター">
+                  <thead>
+                    <tr>
+                      <th><span class="counter-icon-emoji">👤</span>人の<br />アイコン</th>
+                      <th><span class="counter-icon-emoji">🐑</span>羊の<br />アイコン</th>
+                      <th><span class="counter-icon-emoji">🐗</span>猪の<br />アイコン</th>
+                      <th><span class="counter-icon-emoji">🐄</span>牛の<br />アイコン</th>
+                      <th><span class="counter-icon-emoji">🌾</span>小麦の<br />アイコン</th>
+                      <th><span class="counter-icon-emoji">🥕</span>野菜の<br />アイコン</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td class="counter-val-cell" id="cntValPerson">0</td>
+                      <td class="counter-val-cell" id="cntValSheep">0</td>
+                      <td class="counter-val-cell" id="cntValBoar">0</td>
+                      <td class="counter-val-cell" id="cntValCow">0</td>
+                      <td class="counter-val-cell" id="cntValGrain">0</td>
+                      <td class="counter-val-cell" id="cntValVeg">0</td>
+                    </tr>
+                    <tr>
+                      <td class="counter-step-cell">
+                        <div class="counter-step-btns">
+                          <button type="button" class="step-pm-btn step-plus-btn" data-counter="person" data-delta="1" aria-label="人を増やす">＋</button>
+                          <button type="button" class="step-pm-btn step-minus-btn" data-counter="person" data-delta="-1" aria-label="人を減らす">－</button>
+                        </div>
+                      </td>
+                      <td class="counter-step-cell">
+                        <div class="counter-step-btns">
+                          <button type="button" class="step-pm-btn step-plus-btn" data-counter="sheep" data-delta="1" aria-label="羊を増やす">＋</button>
+                          <button type="button" class="step-pm-btn step-minus-btn" data-counter="sheep" data-delta="-1" aria-label="羊を減らす">－</button>
+                        </div>
+                      </td>
+                      <td class="counter-step-cell">
+                        <div class="counter-step-btns">
+                          <button type="button" class="step-pm-btn step-plus-btn" data-counter="boar" data-delta="1" aria-label="猪を増やす">＋</button>
+                          <button type="button" class="step-pm-btn step-minus-btn" data-counter="boar" data-delta="-1" aria-label="猪を減らす">－</button>
+                        </div>
+                      </td>
+                      <td class="counter-step-cell">
+                        <div class="counter-step-btns">
+                          <button type="button" class="step-pm-btn step-plus-btn" data-counter="cow" data-delta="1" aria-label="牛を増やす">＋</button>
+                          <button type="button" class="step-pm-btn step-minus-btn" data-counter="cow" data-delta="-1" aria-label="牛を減らす">－</button>
+                        </div>
+                      </td>
+                      <td class="counter-step-cell">
+                        <div class="counter-step-btns">
+                          <button type="button" class="step-pm-btn step-plus-btn" data-counter="grain" data-delta="1" aria-label="小麦を増やす">＋</button>
+                          <button type="button" class="step-pm-btn step-minus-btn" data-counter="grain" data-delta="-1" aria-label="小麦を減らす">－</button>
+                        </div>
+                      </td>
+                      <td class="counter-step-cell">
+                        <div class="counter-step-btns">
+                          <button type="button" class="step-pm-btn step-plus-btn" data-counter="veg" data-delta="1" aria-label="野菜を増やす">＋</button>
+                          <button type="button" class="step-pm-btn step-minus-btn" data-counter="veg" data-delta="-1" aria-label="野菜を減らす">－</button>
+                        </div>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
               </div>
             </div>
 
@@ -980,7 +1069,9 @@
               <div class="summary-row"><span>畑</span><strong id="statFields">0枚 (0点)</strong></div>
               <div class="summary-row"><span>柵で囲まれた牧場</span><strong id="statPastures">0空間 (-1点)</strong></div>
               <div class="summary-row"><span>厩（柵内・最大4つ）</span><strong id="statStables">0軒 (0点)</strong></div>
-              <div class="summary-row"><span>人の数・補正</span><strong id="statPeopleInputs">0人 (+0点)</strong></div>
+              <div class="summary-row"><span>人（1人3点）</span><strong id="statPerson">0人 (0点)</strong></div>
+              <div class="summary-row"><span>羊・猪・牛</span><strong id="statAnimals">0/0/0 (-3点)</strong></div>
+              <div class="summary-row"><span>小麦・野菜</span><strong id="statCrops">0/0 (-2点)</strong></div>
               <div class="summary-row"><span>未使用スペース</span><strong id="statEmpty">0マス (0点)</strong></div>
               <div class="summary-total">
                 <span>盤面スコア合計</span>
@@ -1116,13 +1207,14 @@
 
       var STORAGE_USERS_KEY = "sb_users_v1";
       var STORAGE_SESSION_KEY = "sb_session_v1";
-      var STORAGE_BOARD_PREFIX = "sb_solo_v6_";
+      var STORAGE_BOARD_PREFIX = "sb_solo_v7_";
 
       var ROWS = 3;
       var COLS = 5;
       var CELL_SIZE = 92;
       var MAX_FENCES = 15;
       var MAX_STABLES = 4;
+      var PERSON_POINTS = 3;
 
       var authMode = "login";
       var currentPage = "score";
@@ -1153,6 +1245,29 @@
         return cells;
       }
 
+      function createDefaultCounters() {
+        return {
+          person: 0,
+          sheep: 0,
+          boar: 0,
+          cow: 0,
+          grain: 0,
+          veg: 0
+        };
+      }
+
+      function normalizeCounters(raw) {
+        var base = createDefaultCounters();
+        if (!raw || typeof raw !== "object") return base;
+        var keys = ["person", "sheep", "boar", "cow", "grain", "veg"];
+        for (var i = 0; i < keys.length; i++) {
+          var k = keys[i];
+          var n = Math.floor(Number(raw[k]) || 0);
+          base[k] = n < 0 ? 0 : n;
+        }
+        return base;
+      }
+
       function ensureFarm(farm) {
         if (!Array.isArray(farm) || farm.length !== ROWS * COLS) {
           return createInitialFarm();
@@ -1177,9 +1292,7 @@
         playerName: "プレイヤー",
         score: 0,
         farm: createInitialFarm(),
-        peopleCount: 0,
-        peoplePointsPer: 3,
-        extraBonus: 0,
+        counters: createDefaultCounters(),
         rounds: [],
         matches: []
       };
@@ -1212,11 +1325,6 @@
       var farmEdgesLayer = document.getElementById("farmEdgesLayer");
       var fenceCountBadge = document.getElementById("fenceCountBadge");
       var stableCountBadge = document.getElementById("stableCountBadge");
-
-      var peopleCountInput = document.getElementById("peopleCountInput");
-      var peoplePointsPerInput = document.getElementById("peoplePointsPerInput");
-      var extraBonusInput = document.getElementById("extraBonusInput");
-      var belowPeopleScorePreview = document.getElementById("belowPeopleScorePreview");
 
       function readUsers() {
         try {
@@ -1251,9 +1359,7 @@
           playerName: (currentUser && currentUser.name) || "プレイヤー",
           score: 0,
           farm: createInitialFarm(),
-          peopleCount: 0,
-          peoplePointsPer: 3,
-          extraBonus: 0,
+          counters: createDefaultCounters(),
           rounds: [],
           matches: []
         };
@@ -1270,9 +1376,7 @@
               playerName: parsed.playerName || (currentUser && currentUser.name) || "プレイヤー",
               score: Number(parsed.score) || 0,
               farm: ensureFarm(parsed.farm),
-              peopleCount: Math.max(0, Math.floor(Number(parsed.peopleCount) || 0)),
-              peoplePointsPer: Number.isFinite(Number(parsed.peoplePointsPer)) ? Number(parsed.peoplePointsPer) : 3,
-              extraBonus: Number.isFinite(Number(parsed.extraBonus)) ? Number(parsed.extraBonus) : 0,
+              counters: normalizeCounters(parsed.counters),
               rounds: Array.isArray(parsed.rounds) ? parsed.rounds : [],
               matches: Array.isArray(parsed.matches) ? parsed.matches : []
             };
@@ -1296,9 +1400,7 @@
           playerName: state.playerName,
           score: state.score,
           farm: state.farm,
-          peopleCount: state.peopleCount,
-          peoplePointsPer: state.peoplePointsPer,
-          extraBonus: state.extraBonus,
+          counters: state.counters,
           rounds: state.rounds
         })));
         if (undoStack.length > 30) {
@@ -1499,6 +1601,24 @@
         };
       }
 
+      /* 羊・猪・牛・小麦の得点換算 */
+      function scoreStandardTier(n) {
+        if (n <= 0) return -1;
+        if (n <= 3) return 1;
+        if (n <= 6) return 2;
+        if (n === 7) return 3;
+        return 4;
+      }
+
+      /* 野菜の得点換算 */
+      function scoreVegTier(n) {
+        if (n <= 0) return -1;
+        if (n === 1) return 1;
+        if (n === 2) return 2;
+        if (n === 3) return 3;
+        return 4;
+      }
+
       function calculateFarmStats(farm) {
         var woodCount = 0;
         var clayCount = 0;
@@ -1549,13 +1669,13 @@
 
         var stablePoints = Math.min(4, fencedStableCount);
 
-        var pCount = Math.max(0, Math.floor(Number(state.peopleCount) || 0));
-        var pPer = Number(state.peoplePointsPer) || 0;
-        var bonus = Number(state.extraBonus) || 0;
-        var peopleAndBonusPoints = pCount * pPer + bonus;
+        var cnt = normalizeCounters(state.counters);
+        var personPoints = cnt.person * PERSON_POINTS;
+        var animalPoints = scoreStandardTier(cnt.sheep) + scoreStandardTier(cnt.boar) + scoreStandardTier(cnt.cow);
+        var cropPoints = scoreStandardTier(cnt.grain) + scoreVegTier(cnt.veg);
 
         var emptyPoints = -emptyCount;
-        var total = housePoints + fieldPoints + pasturePoints + stablePoints + peopleAndBonusPoints + emptyPoints;
+        var total = housePoints + fieldPoints + pasturePoints + stablePoints + personPoints + animalPoints + cropPoints + emptyPoints;
 
         return {
           totalRooms: totalRooms,
@@ -1567,8 +1687,10 @@
           totalStableCount: totalStableCount,
           fencedStableCount: fencedStableCount,
           stablePoints: stablePoints,
-          peopleCount: pCount,
-          peopleAndBonusPoints: peopleAndBonusPoints,
+          counters: cnt,
+          personPoints: personPoints,
+          animalPoints: animalPoints,
+          cropPoints: cropPoints,
           emptyCount: emptyCount,
           emptyPoints: emptyPoints,
           total: total
@@ -1640,18 +1762,26 @@
         }
         farmEdgesLayer.innerHTML = edgesHtml;
 
-        peopleCountInput.value = String(state.peopleCount);
-        peoplePointsPerInput.value = String(state.peoplePointsPer);
-        extraBonusInput.value = String(state.extraBonus);
+        var cnt = normalizeCounters(state.counters);
+        document.getElementById("cntValPerson").textContent = String(cnt.person);
+        document.getElementById("cntValSheep").textContent = String(cnt.sheep);
+        document.getElementById("cntValBoar").textContent = String(cnt.boar);
+        document.getElementById("cntValCow").textContent = String(cnt.cow);
+        document.getElementById("cntValGrain").textContent = String(cnt.grain);
+        document.getElementById("cntValVeg").textContent = String(cnt.veg);
 
         var stats = calculateFarmStats(farm);
-        belowPeopleScorePreview.textContent = (stats.peopleAndBonusPoints >= 0 ? "+" : "") + stats.peopleAndBonusPoints + " 点";
-
         document.getElementById("statHouses").textContent = stats.totalRooms + "部屋 (" + (stats.housePoints >= 0 ? "+" : "") + stats.housePoints + "点)";
         document.getElementById("statFields").textContent = stats.fieldCount + "枚 (" + (stats.fieldPoints >= 0 ? "+" : "") + stats.fieldPoints + "点)";
         document.getElementById("statPastures").textContent = stats.pastureSpaceCount + "空間 (" + (stats.pasturePoints >= 0 ? "+" : "") + stats.pasturePoints + "点)";
         document.getElementById("statStables").textContent = stats.fencedStableCount + "/" + stats.totalStableCount + "軒 (+" + stats.stablePoints + "点)";
-        document.getElementById("statPeopleInputs").textContent = stats.peopleCount + "人 (" + (stats.peopleAndBonusPoints >= 0 ? "+" : "") + stats.peopleAndBonusPoints + "点)";
+        document.getElementById("statPerson").textContent = stats.counters.person + "人 (+" + stats.personPoints + "点)";
+        document.getElementById("statAnimals").textContent =
+          stats.counters.sheep + "/" + stats.counters.boar + "/" + stats.counters.cow +
+          " (" + (stats.animalPoints >= 0 ? "+" : "") + stats.animalPoints + "点)";
+        document.getElementById("statCrops").textContent =
+          stats.counters.grain + "/" + stats.counters.veg +
+          " (" + (stats.cropPoints >= 0 ? "+" : "") + stats.cropPoints + "点)";
         document.getElementById("statEmpty").textContent = stats.emptyCount + "マス (" + stats.emptyPoints + "点)";
         document.getElementById("statBoardTotal").textContent = (stats.total >= 0 ? "+" : "") + stats.total + " 点";
       }
@@ -1788,22 +1918,22 @@
         }
       }
 
-      function handleBelowInputChange() {
-        var pCount = Math.max(0, Math.floor(Number(peopleCountInput.value) || 0));
-        var pPer = Number(peoplePointsPerInput.value);
-        var bonus = Number(extraBonusInput.value);
+      document.getElementById("belowCounterArea").addEventListener("click", function (e) {
+        var btn = e.target.closest(".step-pm-btn");
+        if (!btn) return;
+        var key = btn.getAttribute("data-counter");
+        var delta = Number(btn.getAttribute("data-delta")) || 0;
+        var cnt = normalizeCounters(state.counters);
+        var currentVal = cnt[key] || 0;
+        var nextVal = Math.max(0, currentVal + delta);
+        if (nextVal === currentVal) return;
 
-        state.peopleCount = pCount;
-        state.peoplePointsPer = Number.isFinite(pPer) ? pPer : 0;
-        state.extraBonus = Number.isFinite(bonus) ? bonus : 0;
-
+        pushUndo();
+        cnt[key] = nextVal;
+        state.counters = cnt;
         saveState();
-        renderFarmBoard();
-      }
-
-      peopleCountInput.addEventListener("input", handleBelowInputChange);
-      peoplePointsPerInput.addEventListener("input", handleBelowInputChange);
-      extraBonusInput.addEventListener("input", handleBelowInputChange);
+        renderCurrentPage();
+      });
 
       document.querySelector(".nav-tabs").addEventListener("click", function (e) {
         var btn = e.target.closest(".nav-tab");
@@ -1898,9 +2028,7 @@
           playerName: state.playerName,
           score: state.score,
           farm: state.farm,
-          peopleCount: state.peopleCount,
-          peoplePointsPer: state.peoplePointsPer,
-          extraBonus: state.extraBonus,
+          counters: state.counters,
           rounds: state.rounds
         }));
 
@@ -1950,9 +2078,7 @@
             playerName: state.playerName,
             score: state.score,
             farm: state.farm,
-            peopleCount: state.peopleCount,
-            peoplePointsPer: state.peoplePointsPer,
-            extraBonus: state.extraBonus,
+            counters: state.counters,
             rounds: state.rounds
           }));
 
@@ -2014,12 +2140,10 @@
       });
 
       document.getElementById("resetFarmBoardBtn").addEventListener("click", function () {
-        if (!confirm("盤面を初期配置に戻しますか？")) return;
+        if (!confirm("盤面とカウンターを初期配置に戻しますか？")) return;
         pushUndo();
         state.farm = createInitialFarm();
-        state.peopleCount = 0;
-        state.peoplePointsPer = 3;
-        state.extraBonus = 0;
+        state.counters = createDefaultCounters();
         saveState();
         renderCurrentPage();
       });
@@ -2094,9 +2218,7 @@
         state.playerName = prev.playerName;
         state.score = prev.score;
         state.farm = prev.farm;
-        state.peopleCount = prev.peopleCount;
-        state.peoplePointsPer = prev.peoplePointsPer;
-        state.extraBonus = prev.extraBonus;
+        state.counters = normalizeCounters(prev.counters);
         state.rounds = prev.rounds;
         saveState();
         renderCurrentPage();
@@ -2126,9 +2248,7 @@
           playerName: state.playerName,
           score: state.score,
           farm: JSON.parse(JSON.stringify(state.farm)),
-          peopleCount: state.peopleCount,
-          peoplePointsPer: state.peoplePointsPer,
-          extraBonus: state.extraBonus,
+          counters: normalizeCounters(state.counters),
           rounds: JSON.parse(JSON.stringify(state.rounds))
         });
 
@@ -2153,9 +2273,7 @@
           state.playerName = target.playerName || state.playerName;
           state.score = Number(target.score) || 0;
           state.farm = ensureFarm(JSON.parse(JSON.stringify(target.farm || createInitialFarm())));
-          state.peopleCount = Math.max(0, Math.floor(Number(target.peopleCount) || 0));
-          state.peoplePointsPer = Number.isFinite(Number(target.peoplePointsPer)) ? Number(target.peoplePointsPer) : 3;
-          state.extraBonus = Number.isFinite(Number(target.extraBonus)) ? Number(target.extraBonus) : 0;
+          state.counters = normalizeCounters(target.counters);
           state.rounds = JSON.parse(JSON.stringify(target.rounds || []));
           saveState();
           setPage("score");
