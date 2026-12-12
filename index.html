@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ゲームスコアボード（3×5盤面・辺ごとの柵対応）</title>
+  <title>ゲームスコアボード（3×5盤面・共有辺1本表示）</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -361,33 +361,40 @@
       overflow-x: auto;
     }
 
-    /* 3行 x 5列 */
-    .farm-grid {
+    /* 共有辺1本描画用ステージ（3行 x 5列 = 460 x 276） */
+    .farm-stage-box {
+      position: relative;
+      width: 460px;
+      height: 276px;
+      margin: 0 auto;
+      user-select: none;
+    }
+
+    .farm-cells-layer {
+      position: absolute;
+      inset: 0;
       display: grid;
-      grid-template-columns: repeat(5, minmax(88px, 1fr));
+      grid-template-columns: repeat(5, 92px);
       grid-template-rows: repeat(3, 92px);
-      gap: 12px;
-      min-width: 490px;
+      z-index: 1;
     }
 
     .farm-cell {
       position: relative;
       background: #223828;
-      border: 2px solid #35543e;
-      border-radius: 10px;
+      border: 1px solid #35543e;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       gap: 3px;
       cursor: pointer;
-      user-select: none;
-      padding: 8px;
-      transition: transform 0.08s, border-color 0.15s, background-color 0.15s;
+      padding: 6px;
+      transition: background-color 0.15s;
     }
 
     .farm-cell:hover {
-      border-color: #6ee7b7;
+      filter: brightness(1.08);
     }
 
     .farm-cell.type-empty {
@@ -396,107 +403,32 @@
 
     .farm-cell.type-wood-house {
       background: #5c3a21;
-      border-color: #92603a;
     }
 
     .farm-cell.type-clay-house {
       background: #7c3525;
-      border-color: #b8543d;
     }
 
     .farm-cell.type-stone-house {
       background: #475569;
-      border-color: #94a3b8;
     }
 
     .farm-cell.type-field {
       background: #5a4218;
-      border-color: #b48327;
     }
 
     .farm-cell.type-pasture {
       background: rgba(22, 101, 52, 0.72);
     }
 
-    /* 各辺の柵表示 */
-    .farm-cell.fence-top {
-      border-top: 5px solid var(--fence);
-    }
-
-    .farm-cell.fence-bottom {
-      border-bottom: 5px solid var(--fence);
-    }
-
-    .farm-cell.fence-left {
-      border-left: 5px solid var(--fence);
-    }
-
-    .farm-cell.fence-right {
-      border-right: 5px solid var(--fence);
-    }
-
-    /* 辺クリック用ホットスポット */
-    .fence-edge-zone {
-      display: none;
-      position: absolute;
-      z-index: 5;
-      background: rgba(249, 115, 22, 0.14);
-      border-radius: 4px;
-      transition: background-color 0.12s;
-    }
-
-    .fence-mode .fence-edge-zone {
-      display: block;
-    }
-
-    .fence-edge-zone:hover {
-      background: rgba(249, 115, 22, 0.5);
-    }
-
-    .fence-edge-zone.active-fence {
-      background: rgba(249, 115, 22, 0.85);
-    }
-
-    .edge-top {
-      top: -4px;
-      left: 10px;
-      right: 10px;
-      height: 12px;
-      cursor: ns-resize;
-    }
-
-    .edge-bottom {
-      bottom: -4px;
-      left: 10px;
-      right: 10px;
-      height: 12px;
-      cursor: ns-resize;
-    }
-
-    .edge-left {
-      left: -4px;
-      top: 10px;
-      bottom: 10px;
-      width: 12px;
-      cursor: ew-resize;
-    }
-
-    .edge-right {
-      right: -4px;
-      top: 10px;
-      bottom: 10px;
-      width: 12px;
-      cursor: ew-resize;
-    }
-
     .cell-icon {
-      font-size: 1.5rem;
+      font-size: 1.45rem;
       line-height: 1.1;
       pointer-events: none;
     }
 
     .cell-label {
-      font-size: 0.72rem;
+      font-size: 0.7rem;
       font-weight: 700;
       color: #f8fafc;
       text-align: center;
@@ -507,20 +439,102 @@
       position: absolute;
       top: 4px;
       left: 6px;
-      font-size: 0.64rem;
-      color: rgba(255, 255, 255, 0.45);
+      font-size: 0.62rem;
+      color: rgba(255, 255, 255, 0.42);
       pointer-events: none;
     }
 
     .stable-badge {
       position: absolute;
       top: 4px;
-      right: 5px;
+      right: 6px;
       font-size: 0.75rem;
       background: rgba(15, 23, 42, 0.75);
       border-radius: 4px;
       padding: 1px 4px;
       pointer-events: none;
+    }
+
+    /* 単一ラインの柵レイヤー（共有辺も1本だけ描画） */
+    .farm-edges-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .fence-line {
+      position: absolute;
+      pointer-events: auto;
+      cursor: pointer;
+      background: transparent;
+      transition: background-color 0.12s;
+    }
+
+    .fence-line.h-line {
+      height: 12px;
+      margin-top: -6px;
+    }
+
+    .fence-line.v-line {
+      width: 12px;
+      margin-left: -6px;
+    }
+
+    /* 柵ツール選択時はガイドラインを表示 */
+    .fence-mode .fence-line.h-line::after {
+      content: "";
+      position: absolute;
+      left: 4px;
+      right: 4px;
+      top: 50%;
+      height: 3px;
+      margin-top: -1.5px;
+      border-radius: 999px;
+      background: rgba(249, 115, 22, 0.25);
+    }
+
+    .fence-mode .fence-line.v-line::after {
+      content: "";
+      position: absolute;
+      top: 4px;
+      bottom: 4px;
+      left: 50%;
+      width: 3px;
+      margin-left: -1.5px;
+      border-radius: 999px;
+      background: rgba(249, 115, 22, 0.25);
+    }
+
+    .fence-line:hover {
+      background: rgba(249, 115, 22, 0.22);
+    }
+
+    /* 実際の柵（1本のオレンジ線） */
+    .fence-line.has-fence.h-line::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 50%;
+      height: 5px;
+      margin-top: -2.5px;
+      border-radius: 999px;
+      background: var(--fence);
+      box-shadow: 0 0 6px rgba(249, 115, 22, 0.65);
+    }
+
+    .fence-line.has-fence.v-line::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 5px;
+      margin-left: -2.5px;
+      border-radius: 999px;
+      background: var(--fence);
+      box-shadow: 0 0 6px rgba(249, 115, 22, 0.65);
     }
 
     .board-summary-box {
@@ -967,12 +981,15 @@
           </div>
 
           <p class="tool-help" id="toolHelpText">
-            「柵（辺をクリック）」選択中：各マスの<strong>上・下・左・右の辺</strong>をクリックすると柵を引いたり消したりできます（隣り合うマス同士の共有辺は連動します）。
+            「柵（辺をクリック）」選択中：各辺をクリックすると柵を引いたり消したりできます（パネル間の共有辺は1本の線として表示・連動します）。
           </p>
 
           <div class="farm-layout">
             <div class="farm-grid-wrap">
-              <div class="farm-grid" id="farmGrid"></div>
+              <div class="farm-stage-box" id="farmStageBox">
+                <div class="farm-cells-layer" id="farmGrid"></div>
+                <div class="farm-edges-layer" id="farmEdgesLayer"></div>
+              </div>
             </div>
 
             <div class="board-summary-box">
@@ -1125,10 +1142,11 @@
 
       var STORAGE_USERS_KEY = "sb_users_v1";
       var STORAGE_SESSION_KEY = "sb_session_v1";
-      var STORAGE_BOARD_PREFIX = "sb_board_v4_";
+      var STORAGE_BOARD_PREFIX = "sb_board_v5_";
 
       var ROWS = 3;
       var COLS = 5;
+      var CELL_SIZE = 92;
 
       var authMode = "login";
       var currentPage = "score";
@@ -1214,7 +1232,9 @@
 
       var boardPlayerTabs = document.getElementById("boardPlayerTabs");
       var boardPlayerSub = document.getElementById("boardPlayerSub");
+      var farmStageBox = document.getElementById("farmStageBox");
       var farmGrid = document.getElementById("farmGrid");
+      var farmEdgesLayer = document.getElementById("farmEdgesLayer");
 
       function readUsers() {
         try {
@@ -1352,24 +1372,42 @@
           .replace(/'/g, "&#39;");
       }
 
-      function toggleFenceEdge(farm, idx, side) {
-        var r = Math.floor(idx / COLS);
-        var c = idx % COLS;
-        var cell = farm[idx];
-        if (!cell) return;
-        ensurePlayerFarm({ farm: farm });
+      // 盤面全体の全ユニーク辺（水平線 (ROWS+1)*COLS 本 + 垂直線 ROWS*(COLS+1) 本）を扱う
+      function getHorizontalFenceState(farm, hr, hc) {
+        if (hr === 0) {
+          return Boolean(farm[hc].fences.top);
+        }
+        if (hr === ROWS) {
+          return Boolean(farm[(ROWS - 1) * COLS + hc].fences.bottom);
+        }
+        return Boolean(farm[(hr - 1) * COLS + hc].fences.bottom || farm[hr * COLS + hc].fences.top);
+      }
 
-        var nextVal = !cell.fences[side];
-        cell.fences[side] = nextVal;
+      function setHorizontalFenceState(farm, hr, hc, val) {
+        if (hr > 0) {
+          farm[(hr - 1) * COLS + hc].fences.bottom = val;
+        }
+        if (hr < ROWS) {
+          farm[hr * COLS + hc].fences.top = val;
+        }
+      }
 
-        if (side === "top" && r > 0) {
-          farm[(r - 1) * COLS + c].fences.bottom = nextVal;
-        } else if (side === "bottom" && r < ROWS - 1) {
-          farm[(r + 1) * COLS + c].fences.top = nextVal;
-        } else if (side === "left" && c > 0) {
-          farm[r * COLS + (c - 1)].fences.right = nextVal;
-        } else if (side === "right" && c < COLS - 1) {
-          farm[r * COLS + (c + 1)].fences.left = nextVal;
+      function getVerticalFenceState(farm, vr, vc) {
+        if (vc === 0) {
+          return Boolean(farm[vr * COLS].fences.left);
+        }
+        if (vc === COLS) {
+          return Boolean(farm[vr * COLS + (COLS - 1)].fences.right);
+        }
+        return Boolean(farm[vr * COLS + (vc - 1)].fences.right || farm[vr * COLS + vc].fences.left);
+      }
+
+      function setVerticalFenceState(farm, vr, vc, val) {
+        if (vc > 0) {
+          farm[vr * COLS + (vc - 1)].fences.right = val;
+        }
+        if (vc < COLS) {
+          farm[vr * COLS + vc].fences.left = val;
         }
       }
 
@@ -1398,22 +1436,26 @@
             component.push(curr);
             var r = Math.floor(curr / COLS);
             var c = curr % COLS;
-            var f = farm[curr].fences || createDefaultFences();
 
-            if (f.top || f.right || f.bottom || f.left) {
+            var fTop = getHorizontalFenceState(farm, r, c);
+            var fBottom = getHorizontalFenceState(farm, r + 1, c);
+            var fLeft = getVerticalFenceState(farm, r, c);
+            var fRight = getVerticalFenceState(farm, r, c + 1);
+
+            if (fTop || fBottom || fLeft || fRight) {
               hasFenceOnComponent = true;
             }
 
             var dirs = [
-              { side: "top", nr: r - 1, nc: c },
-              { side: "bottom", nr: r + 1, nc: c },
-              { side: "left", nr: r, nc: c - 1 },
-              { side: "right", nr: r, nc: c + 1 }
+              { blocked: fTop, nr: r - 1, nc: c },
+              { blocked: fBottom, nr: r + 1, nc: c },
+              { blocked: fLeft, nr: r, nc: c - 1 },
+              { blocked: fRight, nr: r, nc: c + 1 }
             ];
 
             for (var d = 0; d < dirs.length; d++) {
               var dir = dirs[d];
-              if (f[dir.side]) continue;
+              if (dir.blocked) continue;
               if (dir.nr < 0 || dir.nr >= ROWS || dir.nc < 0 || dir.nc >= COLS) {
                 isClosed = false;
                 continue;
@@ -1527,6 +1569,7 @@
         if (board.players.length === 0) {
           boardPlayerTabs.innerHTML = '<span style="font-size:0.85rem;color:var(--muted);">プレイヤーを追加してください</span>';
           farmGrid.innerHTML = "";
+          farmEdgesLayer.innerHTML = "";
           return;
         }
 
@@ -1555,29 +1598,18 @@
           toolBtns[t].classList.toggle("active", toolBtns[t].getAttribute("data-tool") === selectedTool);
         }
 
-        farmGrid.classList.toggle("fence-mode", selectedTool === "fence");
+        farmStageBox.classList.toggle("fence-mode", selectedTool === "fence");
 
         var cellsHtml = "";
         for (var r = 0; r < ROWS; r++) {
           for (var c = 0; c < COLS; c++) {
             var idx = r * COLS + c;
             var cell = farm[idx];
-            var f = cell.fences || createDefaultFences();
             var isClosedPasture = Boolean(closedPastureSet[idx]);
             var meta = getCellMeta(cell.type, isClosedPasture);
 
-            var fenceClasses = "";
-            if (f.top) fenceClasses += " fence-top";
-            if (f.bottom) fenceClasses += " fence-bottom";
-            if (f.left) fenceClasses += " fence-left";
-            if (f.right) fenceClasses += " fence-right";
-
             cellsHtml +=
-              '<div class="farm-cell type-' + meta.cssType + fenceClasses + '" data-cell-idx="' + idx + '">' +
-                '<span class="fence-edge-zone edge-top' + (f.top ? " active-fence" : "") + '" data-edge-side="top" title="上辺の柵を切替"></span>' +
-                '<span class="fence-edge-zone edge-bottom' + (f.bottom ? " active-fence" : "") + '" data-edge-side="bottom" title="下辺の柵を切替"></span>' +
-                '<span class="fence-edge-zone edge-left' + (f.left ? " active-fence" : "") + '" data-edge-side="left" title="左辺の柵を切替"></span>' +
-                '<span class="fence-edge-zone edge-right' + (f.right ? " active-fence" : "") + '" data-edge-side="right" title="右辺の柵を切替"></span>' +
+              '<div class="farm-cell type-' + meta.cssType + '" data-cell-idx="' + idx + '">' +
                 '<span class="cell-coord">' + (r + 1) + '-' + (c + 1) + '</span>' +
                 (cell.stable ? '<span class="stable-badge" title="厩">🐎</span>' : '') +
                 '<div class="cell-icon">' + meta.icon + '</div>' +
@@ -1586,6 +1618,30 @@
           }
         }
         farmGrid.innerHTML = cellsHtml;
+
+        // 全水平線（4行×5列）と全垂直線（3行×6列）を1本ずつ描画
+        var edgesHtml = "";
+        for (var hr = 0; hr <= ROWS; hr++) {
+          for (var hc = 0; hc < COLS; hc++) {
+            var hActive = getHorizontalFenceState(farm, hr, hc);
+            edgesHtml +=
+              '<div class="fence-line h-line' + (hActive ? " has-fence" : "") + '" ' +
+                'data-edge-kind="h" data-hr="' + hr + '" data-hc="' + hc + '" ' +
+                'style="top:' + (hr * CELL_SIZE) + 'px;left:' + (hc * CELL_SIZE) + 'px;width:' + CELL_SIZE + 'px;">' +
+              '</div>';
+          }
+        }
+        for (var vr = 0; vr < ROWS; vr++) {
+          for (var vc = 0; vc <= COLS; vc++) {
+            var vActive = getVerticalFenceState(farm, vr, vc);
+            edgesHtml +=
+              '<div class="fence-line v-line' + (vActive ? " has-fence" : "") + '" ' +
+                'data-edge-kind="v" data-vr="' + vr + '" data-vc="' + vc + '" ' +
+                'style="top:' + (vr * CELL_SIZE) + 'px;left:' + (vc * CELL_SIZE) + 'px;height:' + CELL_SIZE + 'px;">' +
+              '</div>';
+          }
+        }
+        farmEdgesLayer.innerHTML = edgesHtml;
 
         var stats = calculateFarmStats(farm);
         document.getElementById("boardOwnerTitle").textContent = activePlayer.name + " の盤面内訳";
@@ -1888,6 +1944,32 @@
         renderFarmBoard();
       });
 
+      // 単一ライン（共有辺1本）クリックで柵を切り替える
+      farmEdgesLayer.addEventListener("click", function (e) {
+        var lineEl = e.target.closest(".fence-line");
+        if (!lineEl) return;
+        var activePlayer = board.players.find(function (p) { return p.id === selectedBoardPlayerId; });
+        if (!activePlayer) return;
+        var farm = ensurePlayerFarm(activePlayer);
+
+        var kind = lineEl.getAttribute("data-edge-kind");
+        pushUndo();
+        if (kind === "h") {
+          var hr = Number(lineEl.getAttribute("data-hr"));
+          var hc = Number(lineEl.getAttribute("data-hc"));
+          var nextH = !getHorizontalFenceState(farm, hr, hc);
+          setHorizontalFenceState(farm, hr, hc, nextH);
+        } else if (kind === "v") {
+          var vr = Number(lineEl.getAttribute("data-vr"));
+          var vc = Number(lineEl.getAttribute("data-vc"));
+          var nextV = !getVerticalFenceState(farm, vr, vc);
+          setVerticalFenceState(farm, vr, vc, nextV);
+        }
+        saveBoard();
+        renderCurrentPage();
+      });
+
+      // マスクリック時は建物・畑・厩・更地を配置（柵ツール選択時は最寄りの辺に柵を引く）
       farmGrid.addEventListener("click", function (e) {
         var cellEl = e.target.closest(".farm-cell");
         if (!cellEl) return;
@@ -1899,39 +1981,31 @@
         var cell = farm[idx];
         if (!cell) return;
 
-        var edgeEl = e.target.closest(".fence-edge-zone");
         if (selectedTool === "fence") {
-          var side = edgeEl ? edgeEl.getAttribute("data-edge-side") : null;
-          if (!side) {
-            var rect = cellEl.getBoundingClientRect();
-            var dx = e.clientX - rect.left;
-            var dy = e.clientY - rect.top;
-            var distTop = dy;
-            var distBottom = rect.height - dy;
-            var distLeft = dx;
-            var distRight = rect.width - dx;
-            var minDist = Math.min(distTop, distBottom, distLeft, distRight);
-            if (minDist === distTop) side = "top";
-            else if (minDist === distBottom) side = "bottom";
-            else if (minDist === distLeft) side = "left";
-            else side = "right";
-          }
+          var r = Math.floor(idx / COLS);
+          var c = idx % COLS;
+          var rect = cellEl.getBoundingClientRect();
+          var dx = e.clientX - rect.left;
+          var dy = e.clientY - rect.top;
+          var distTop = dy;
+          var distBottom = rect.height - dy;
+          var distLeft = dx;
+          var distRight = rect.width - dx;
+          var minDist = Math.min(distTop, distBottom, distLeft, distRight);
+
           pushUndo();
-          toggleFenceEdge(farm, idx, side);
+          if (minDist === distTop) {
+            setHorizontalFenceState(farm, r, c, !getHorizontalFenceState(farm, r, c));
+          } else if (minDist === distBottom) {
+            setHorizontalFenceState(farm, r + 1, c, !getHorizontalFenceState(farm, r + 1, c));
+          } else if (minDist === distLeft) {
+            setVerticalFenceState(farm, r, c, !getVerticalFenceState(farm, r, c));
+          } else {
+            setVerticalFenceState(farm, r, c + 1, !getVerticalFenceState(farm, r, c + 1));
+          }
           saveBoard();
           renderCurrentPage();
           return;
-        }
-
-        if (edgeEl) {
-          var edgeSide = edgeEl.getAttribute("data-edge-side");
-          if (edgeSide) {
-            pushUndo();
-            toggleFenceEdge(farm, idx, edgeSide);
-            saveBoard();
-            renderCurrentPage();
-            return;
-          }
         }
 
         pushUndo();
