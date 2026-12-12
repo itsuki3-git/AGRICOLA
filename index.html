@@ -267,10 +267,10 @@
               <div class="summary-row"><span>未使用スペース</span><strong id="statEmpty">0マス (0点)</strong></div>
               <div class="summary-row"><span>大きい進歩・ボーナス</span><strong id="statMajorBonus">0個 (+0点)</strong></div>
               <div class="summary-total">
-                <span>自動計算スコア</span>
+                <span>合計スコア</span>
                 <span id="statBoardTotal" style="color: var(--gold);">0 点</span>
               </div>
-              <div class="auto-sync-note">✓ スコアに自動反映中</div>
+              <div class="auto-sync-note">✓ 自動計算に連動中</div>
               <button type="button" class="btn-secondary" id="resetFarmBoardBtn" style="width: 100%; font-size: 0.82rem;">盤面・カウンター・進歩をリセット</button>
             </div>
           </div>
@@ -279,39 +279,12 @@
         <!-- スコア操作ツールバー -->
         <div class="toolbar">
           <div class="toolbar-group">
-            <button type="button" class="btn-secondary" id="roundModalBtn">＋ ラウンド得点加算</button>
             <button type="button" class="btn-secondary" id="undoBtn" disabled>↩ 元に戻す</button>
             <button type="button" class="btn-success" id="saveMatchBtn">試合を保存して履歴に追加</button>
           </div>
           <div class="toolbar-group">
-            <button type="button" class="btn-danger" id="resetScoresBtn">スコアリセット</button>
+            <button type="button" class="btn-danger" id="resetScoresBtn">スコア初期化</button>
           </div>
-        </div>
-
-        <!-- プレイヤー1人分のスコアカード -->
-        <article class="solo-score-card" id="soloScoreCard">
-          <div class="solo-score-header">
-            <button type="button" class="player-name-btn" id="playerNameBtn" title="名前を変更">プレイヤー</button>
-            <span style="font-size: 0.8rem; color: var(--muted);">自動反映有効</span>
-          </div>
-          <button type="button" class="score-btn" id="scoreValueBtn" title="数値を直接入力">0</button>
-          <div class="score-hint">数字をタップで直接入力（手動調整も可能）</div>
-          <div class="delta-grid" id="deltaGrid">
-            <button type="button" class="delta-btn delta-plus" data-delta="1">+1</button>
-            <button type="button" class="delta-btn delta-plus" data-delta="5">+5</button>
-            <button type="button" class="delta-btn delta-plus" data-delta="10">+10</button>
-            <button type="button" class="delta-btn delta-minus" data-delta="-1">-1</button>
-            <button type="button" class="delta-btn delta-minus" data-delta="-5">-5</button>
-            <button type="button" class="delta-btn delta-minus" data-delta="-10">-10</button>
-          </div>
-        </article>
-
-        <div class="panel">
-          <div class="panel-header">
-            <strong>ラウンド履歴</strong>
-            <span id="roundCountLabel" style="font-size: 0.85rem; color: var(--muted);">0 ラウンド</span>
-          </div>
-          <div id="historyList" class="history-list"></div>
         </div>
       </section>
 
@@ -349,49 +322,6 @@
     </main>
 
     <footer id="footerStatus">保存済み</footer>
-  </div>
-
-  <!-- 任意スコア変更モーダル -->
-  <div id="customScoreModal" class="modal-backdrop hidden">
-    <div class="modal-box">
-      <div class="modal-header">
-        <div class="modal-title" id="customScoreTitle">スコア変更</div>
-        <button type="button" class="modal-close" data-close="customScoreModal">✕</button>
-      </div>
-      <form id="customScoreForm">
-        <div class="field">
-          <label for="customScoreValue">数値を入力（マイナスも可）</label>
-          <input type="number" id="customScoreValue" placeholder="例: 15 または -10" required />
-        </div>
-        <div class="modal-actions" style="justify-content: space-between;">
-          <button type="button" class="btn-secondary" id="overwriteScoreBtn">この値に上書き</button>
-          <div style="display: flex; gap: 8px;">
-            <button type="button" class="btn-secondary" data-close="customScoreModal">閉じる</button>
-            <button type="submit" class="btn-primary">加算する</button>
-          </div>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- ラウンド得点加算モーダル -->
-  <div id="roundModal" class="modal-backdrop hidden">
-    <div class="modal-box">
-      <div class="modal-header">
-        <div class="modal-title">ラウンド得点を加算</div>
-        <button type="button" class="modal-close" data-close="roundModal">✕</button>
-      </div>
-      <form id="roundForm">
-        <div class="field">
-          <label for="roundScoreInput">今回のラウンド得点（マイナスも可）</label>
-          <input type="number" id="roundScoreInput" value="0" required />
-        </div>
-        <div class="modal-actions">
-          <button type="button" class="btn-secondary" data-close="roundModal">キャンセル</button>
-          <button type="submit" class="btn-primary">反映する</button>
-        </div>
-      </form>
-    </div>
   </div>
 
   <script src="scoring.js"></script>
