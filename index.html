@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ゲームスコアボード（3×5盤面・人アイコン配置対応）</title>
+  <title>ゲームスコアボード（3×5盤面・家のみ1部屋最大2人配置）</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -423,9 +423,17 @@
       background: #15803d;
     }
 
-    /* 盤面上の人はアイコンのみ表示 */
+    /* 盤面上の人はアイコンのみ表示（1部屋最大2人） */
+    .person-icons-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      pointer-events: none;
+    }
+
     .person-icon {
-      font-size: 1.85rem;
+      font-size: 1.55rem;
       line-height: 1;
       pointer-events: none;
       filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5));
@@ -889,7 +897,7 @@
             <div class="limit-badges">
               <span id="fenceCountBadge" style="color: var(--fence);">柵: 0 / 15本</span>
               <span id="stableCountBadge" style="color: #fbbf24;">厩: 0 / 4つ</span>
-              <span id="personCountBadge" style="color: #93c5fd;">人: 0 / 5人</span>
+              <span id="personCountBadge" style="color: #93c5fd;">配置中の人: 0人（1部屋最大2人）</span>
             </div>
           </div>
 
@@ -900,12 +908,12 @@
             <button type="button" class="tool-btn" data-tool="stone-house"><span class="swatch swatch-stone"></span>石の家</button>
             <button type="button" class="tool-btn" data-tool="field"><span class="swatch swatch-field"></span>畑</button>
             <button type="button" class="tool-btn" data-tool="stable"><span class="swatch swatch-stable"></span>厩（最大4つ）</button>
-            <button type="button" class="tool-btn" data-tool="person">👤 人（最大5人）</button>
+            <button type="button" class="tool-btn" data-tool="person">👤 人（家のみ・最大2人/部屋）</button>
             <button type="button" class="tool-btn" data-tool="empty"><span class="swatch swatch-empty"></span>空き地</button>
           </div>
 
           <p class="tool-help" id="toolHelpText">
-            各辺をクリックすると柵を引いたり消したりできます。マスをクリックすると建物・畑・厩・人（アイコンのみ）・空き地を設定できます。
+            人は家（木の家・レンガの家・石の家）にのみ配置でき、1部屋に最大2人まで配置できます（クリックごとに 0→1→2→0 と切替）。
           </p>
 
           <div class="farm-layout">
@@ -1058,14 +1066,14 @@
 
       var STORAGE_USERS_KEY = "sb_users_v1";
       var STORAGE_SESSION_KEY = "sb_session_v1";
-      var STORAGE_BOARD_PREFIX = "sb_solo_v2_";
+      var STORAGE_BOARD_PREFIX = "sb_solo_v3_";
 
       var ROWS = 3;
       var COLS = 5;
       var CELL_SIZE = 92;
       var MAX_FENCES = 15;
       var MAX_STABLES = 4;
-      var MAX_PERSONS = 5;
+      var MAX_PERSONS_PER_ROOM = 2;
 
       var authMode = "login";
       var currentPage = "score";
@@ -1073,6 +1081,10 @@
       var selectedTool = "fence";
       var currentUser = null;
       var undoStack = [];
+
+      function isHouseType(type) {
+        return type === "wood-house" || type === "clay-house" || type === "stone-house";
+      }
 
       function createDefaultFences() {
         return { top: false, right: false, bottom: false, left: false };
@@ -1084,7 +1096,7 @@
           cells.push({
             type: "empty",
             stable: false,
-            person: false,
+            persons: 0,
             fences: createDefaultFences()
           });
         }
@@ -1109,7 +1121,9 @@
             };
           }
           farm[i].stable = Boolean(farm[i].stable);
-          farm[i].person = Boolean(farm[i].person);
+          var rawPersons = typeof farm[i].persons === "number" ? farm[i].persons : (farm[i].person ? 1 : 0);
+          var clamped = Math.max(0, Math.min(MAX_PERSONS_PER_ROOM, Math.floor(rawPersons)));
+          farm[i].persons = isHouseType(farm[i].type) ? clamped : 0;
         }
         return farm;
       }
@@ -1330,7 +1344,7 @@
       function countTotalPersons(farm) {
         var count = 0;
         for (var i = 0; i < farm.length; i++) {
-          if (farm[i].person) count++;
+          count += (Number(farm[i].persons) || 0);
         }
         return count;
       }
@@ -1364,7 +1378,7 @@
           var startCell = farm[startIdx];
           var startType = startCell.type;
 
-          if (startType === "wood-house" || startType === "clay-house" || startType === "stone-house" || startType === "field") {
+          if (isHouseType(startType) || startType === "field") {
             visited[startIdx] = true;
             continue;
           }
@@ -1406,7 +1420,7 @@
               }
               var nIdx = dir.nr * COLS + dir.nc;
               var nCell = farm[nIdx];
-              if (nCell.type === "wood-house" || nCell.type === "clay-house" || nCell.type === "stone-house" || nCell.type === "field") {
+              if (isHouseType(nCell.type) || nCell.type === "field") {
                 isClosed = false;
                 continue;
               }
@@ -1445,7 +1459,7 @@
           var isInClosedPasture = Boolean(closedPastureSet[i]);
 
           if (cell.stable) totalStableCount++;
-          if (cell.person) personCount++;
+          personCount += (Number(cell.persons) || 0);
 
           if (cell.type === "wood-house") {
             woodCount++;
@@ -1516,7 +1530,7 @@
 
         fenceCountBadge.textContent = "柵: " + fenceCount + " / " + MAX_FENCES + "本";
         stableCountBadge.textContent = "厩: " + stableCount + " / " + MAX_STABLES + "つ";
-        personCountBadge.textContent = "人: " + personCount + " / " + MAX_PERSONS + "人";
+        personCountBadge.textContent = "配置中の人: " + personCount + "人（1部屋最大2人）";
 
         var toolBtns = document.querySelectorAll("#paletteBar .tool-btn");
         for (var t = 0; t < toolBtns.length; t++) {
@@ -1533,10 +1547,20 @@
             var isClosedPasture = Boolean(closedPastureSet[idx]);
             var cssType = getCellCssType(cell.type, isClosedPasture);
 
+            var iconsHtml = "";
+            var pCount = isHouseType(cell.type) ? (Number(cell.persons) || 0) : 0;
+            if (pCount > 0) {
+              iconsHtml = '<div class="person-icons-wrap">';
+              for (var p = 0; p < pCount; p++) {
+                iconsHtml += '<span class="person-icon">👤</span>';
+              }
+              iconsHtml += "</div>";
+            }
+
             cellsHtml +=
               '<div class="farm-cell type-' + cssType + '" data-cell-idx="' + idx + '">' +
                 (cell.stable ? '<span class="stable-dot"></span>' : '') +
-                (cell.person ? '<span class="person-icon">👤</span>' : '') +
+                iconsHtml +
               '</div>';
           }
         }
@@ -1889,12 +1913,13 @@
         }
 
         if (selectedTool === "person") {
-          if (!cell.person && countTotalPersons(farm) >= MAX_PERSONS) {
-            alert("人は最大" + MAX_PERSONS + "人までしか配置できません。");
+          if (!isHouseType(cell.type)) {
+            alert("人は家（木の家・レンガの家・石の家）にのみ配置できます。");
             return;
           }
+          var currPersons = Number(cell.persons) || 0;
           pushUndo();
-          cell.person = !cell.person;
+          cell.persons = (currPersons + 1) % (MAX_PERSONS_PER_ROOM + 1);
           saveState();
           renderCurrentPage();
           return;
@@ -1904,11 +1929,12 @@
         if (selectedTool === "empty") {
           cell.type = "empty";
           cell.stable = false;
-          cell.person = false;
+          cell.persons = 0;
         } else {
           cell.type = selectedTool;
-          if (selectedTool !== "empty") {
-            cell.stable = false;
+          cell.stable = false;
+          if (!isHouseType(selectedTool)) {
+            cell.persons = 0;
           }
         }
         saveState();
