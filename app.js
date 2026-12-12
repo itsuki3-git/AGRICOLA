@@ -4,7 +4,7 @@
   var Scoring = window.BoardScoring;
   var Auth = window.BoardAuth;
 
-  var STORAGE_BOARD_PREFIX = "sb_solo_v15_";
+  var STORAGE_BOARD_PREFIX = "sb_solo_v16_";
   var BOARD_BASE_WIDTH = 460;
   var CELL_SIZE = 92;
   var WEEKDAYS = ["日", "月", "火", "水", "木", "金", "土"];
@@ -21,31 +21,15 @@
     return ("0" + n).slice(-2);
   }
 
-  function formatDateStr(dateObj) {
-    return (
-      dateObj.getFullYear() +
-      "-" +
-      pad2(dateObj.getMonth() + 1) +
-      "-" +
-      pad2(dateObj.getDate())
-    );
-  }
-
   function getTodayDateStr() {
-    return formatDateStr(new Date());
-  }
-
-  function shiftDateStr(dateStr, deltaDays) {
-    var parts = String(dateStr || getTodayDateStr()).split("-");
-    var y = Number(parts[0]);
-    var m = Number(parts[1]) - 1;
-    var d = Number(parts[2]);
-    var dt = new Date(y, m, d);
-    if (isNaN(dt.getTime())) {
-      dt = new Date();
-    }
-    dt.setDate(dt.getDate() + (Number(deltaDays) || 0));
-    return formatDateStr(dt);
+    var now = new Date();
+    return (
+      now.getFullYear() +
+      "-" +
+      pad2(now.getMonth() + 1) +
+      "-" +
+      pad2(now.getDate())
+    );
   }
 
   function formatPrettyDate(dateStr) {
@@ -58,13 +42,7 @@
     if (isNaN(dt.getTime())) return dateStr;
 
     var w = WEEKDAYS[dt.getDay()];
-    var todayStr = getTodayDateStr();
-    var yesterdayStr = shiftDateStr(todayStr, -1);
-    var tag = "";
-    if (dateStr === todayStr) tag = "（今日）";
-    else if (dateStr === yesterdayStr) tag = "（昨日）";
-
-    return (m + 1) + "月" + d + "日（" + w + "）" + tag;
+    return y + "/" + pad2(m + 1) + "/" + pad2(d) + "（" + w + "）";
   }
 
   function updateBoardScale() {
@@ -143,6 +121,7 @@
   var farmEdgesLayer = document.getElementById("farmEdgesLayer");
   var fenceCountBadge = document.getElementById("fenceCountBadge");
   var stableCountBadge = document.getElementById("stableCountBadge");
+  var matchDateInput = document.getElementById("matchDateInput");
 
   function loadStateForUser(email) {
     try {
@@ -271,22 +250,10 @@
     return "empty";
   }
 
-  function renderDateControls() {
+  function renderDateDisplay() {
     var activeDate = state.playDate || getTodayDateStr();
-    var todayStr = getTodayDateStr();
-    var yesterdayStr = shiftDateStr(todayStr, -1);
-
-    document.getElementById("matchDateInput").value = activeDate;
+    matchDateInput.value = activeDate;
     document.getElementById("datePrettyLabel").textContent = formatPrettyDate(activeDate);
-
-    var presetBtns = document.querySelectorAll("#dateQuickBar [data-date-preset]");
-    for (var i = 0; i < presetBtns.length; i++) {
-      var preset = presetBtns[i].getAttribute("data-date-preset");
-      var isMatch =
-        (preset === "today" && activeDate === todayStr) ||
-        (preset === "yesterday" && activeDate === yesterdayStr);
-      presetBtns[i].classList.toggle("active-preset", isMatch);
-    }
   }
 
   function renderMajorImprovementsUI(stats) {
@@ -375,7 +342,7 @@
     var stats = calculateFarmStats(farm);
     renderMajorImprovementsUI(stats);
 
-    renderDateControls();
+    renderDateDisplay();
     document.getElementById("freeMemoInput").value = state.memo || "";
 
     document.getElementById("statHouses").textContent = stats.totalRooms + "部屋 (" + formatSignedPts(stats.housePoints) + ")";
@@ -428,7 +395,7 @@
     var html = "";
     for (var i = 0; i < state.matches.length; i++) {
       var m = state.matches[i];
-      var displayDate = m.playDate ? formatPrettyDate(m.playDate) + " (" + m.playDate + ")" : (m.dateText || "");
+      var displayDate = m.playDate ? formatPrettyDate(m.playDate) : (m.dateText || "");
       html +=
         '<article class="match-card" data-match-id="' + escapeHtml(m.id) + '">' +
           '<div class="match-top">' +
@@ -529,29 +496,20 @@
     }
   }
 
-  document.getElementById("matchDateInput").addEventListener("change", function (e) {
-    state.playDate = e.target.value || getTodayDateStr();
-    saveState();
-    renderDateControls();
+  matchDateInput.addEventListener("click", function () {
+    if (typeof matchDateInput.showPicker === "function") {
+      try {
+        matchDateInput.showPicker();
+      } catch (e) {
+        // すでに開いている場合や非対応ブラウザは無視
+      }
+    }
   });
 
-  document.getElementById("dateQuickBar").addEventListener("click", function (e) {
-    var btn = e.target.closest("button");
-    if (!btn) return;
-
-    var preset = btn.getAttribute("data-date-preset");
-    var step = btn.getAttribute("data-date-step");
-
-    if (preset === "today") {
-      state.playDate = getTodayDateStr();
-    } else if (preset === "yesterday") {
-      state.playDate = shiftDateStr(getTodayDateStr(), -1);
-    } else if (step !== null) {
-      state.playDate = shiftDateStr(state.playDate || getTodayDateStr(), Number(step));
-    }
-
+  matchDateInput.addEventListener("change", function (e) {
+    state.playDate = e.target.value || getTodayDateStr();
     saveState();
-    renderDateControls();
+    renderDateDisplay();
   });
 
   document.getElementById("freeMemoInput").addEventListener("input", function (e) {
@@ -653,7 +611,6 @@
     renderFarmBoard();
   });
 
-  // 「柵の設置」選択時のみ枠線クリックで柵を操作
   farmEdgesLayer.addEventListener("click", function (e) {
     if (selectedTool !== "fence") return;
     var lineEl = e.target.closest(".fence-line");
@@ -692,7 +649,6 @@
     var cell = farm[idx];
     if (!cell) return;
 
-    // 「柵の設置」が選ばれていないときは柵を置かない
     if (selectedTool === "fence") {
       var r = Math.floor(idx / Scoring.COLS);
       var c = idx % Scoring.COLS;
@@ -871,7 +827,7 @@
       pad2(now.getHours()) + ":" +
       pad2(now.getMinutes());
 
-    var chosenDate = document.getElementById("matchDateInput").value || state.playDate || getTodayDateStr();
+    var chosenDate = matchDateInput.value || state.playDate || getTodayDateStr();
     var chosenMemo = document.getElementById("freeMemoInput").value || "";
     state.playDate = chosenDate;
     state.memo = chosenMemo;
