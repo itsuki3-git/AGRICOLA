@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ゲームスコアボード（3×5盤面・共有辺1本表示）</title>
+  <title>ゲームスコアボード（3×5盤面・柵最大15本・色分け表示）</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -325,7 +325,7 @@
       font-weight: 600;
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 8px;
     }
 
     .tool-btn.active {
@@ -334,10 +334,31 @@
       color: #fde68a;
     }
 
+    .swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      display: inline-block;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      flex-shrink: 0;
+    }
+
+    .swatch-fence { background: var(--fence); }
+    .swatch-wood { background: #7c4a24; }
+    .swatch-clay { background: #a8432d; }
+    .swatch-stone { background: #64748b; }
+    .swatch-field { background: #8a6219; }
+    .swatch-stable { background: #fbbf24; border-radius: 999px; }
+    .swatch-empty { background: #223828; }
+
     .tool-help {
       font-size: 0.8rem;
       color: var(--muted);
       margin-bottom: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
     }
 
     .farm-layout {
@@ -382,76 +403,49 @@
     .farm-cell {
       position: relative;
       background: #223828;
-      border: 1px solid #35543e;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 3px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
       cursor: pointer;
-      padding: 6px;
-      transition: background-color 0.15s;
+      transition: filter 0.15s;
     }
 
     .farm-cell:hover {
-      filter: brightness(1.08);
+      filter: brightness(1.1);
     }
 
+    /* 種類ごとの色分け */
     .farm-cell.type-empty {
       background: #223828;
     }
 
     .farm-cell.type-wood-house {
-      background: #5c3a21;
+      background: #7c4a24;
     }
 
     .farm-cell.type-clay-house {
-      background: #7c3525;
+      background: #a8432d;
     }
 
     .farm-cell.type-stone-house {
-      background: #475569;
+      background: #64748b;
     }
 
     .farm-cell.type-field {
-      background: #5a4218;
+      background: #8a6219;
     }
 
     .farm-cell.type-pasture {
-      background: rgba(22, 101, 52, 0.72);
+      background: #15803d;
     }
 
-    .cell-icon {
-      font-size: 1.45rem;
-      line-height: 1.1;
-      pointer-events: none;
-    }
-
-    .cell-label {
-      font-size: 0.7rem;
-      font-weight: 700;
-      color: #f8fafc;
-      text-align: center;
-      pointer-events: none;
-    }
-
-    .cell-coord {
+    .stable-dot {
       position: absolute;
-      top: 4px;
-      left: 6px;
-      font-size: 0.62rem;
-      color: rgba(255, 255, 255, 0.42);
-      pointer-events: none;
-    }
-
-    .stable-badge {
-      position: absolute;
-      top: 4px;
-      right: 6px;
-      font-size: 0.75rem;
-      background: rgba(15, 23, 42, 0.75);
-      border-radius: 4px;
-      padding: 1px 4px;
+      top: 8px;
+      right: 8px;
+      width: 12px;
+      height: 12px;
+      border-radius: 999px;
+      background: #fbbf24;
+      border: 2px solid #0f172a;
       pointer-events: none;
     }
 
@@ -481,7 +475,6 @@
       margin-left: -6px;
     }
 
-    /* 柵ツール選択時はガイドラインを表示 */
     .fence-mode .fence-line.h-line::after {
       content: "";
       position: absolute;
@@ -510,7 +503,6 @@
       background: rgba(249, 115, 22, 0.22);
     }
 
-    /* 実際の柵（1本のオレンジ線） */
     .fence-line.has-fence.h-line::after {
       content: "";
       position: absolute;
@@ -964,25 +956,26 @@
         <div class="board-panel">
           <div class="board-top-bar">
             <div>
-              <strong style="font-size: 1.05rem;">🏡 農場盤面（3×5）</strong>
+              <strong style="font-size: 1.05rem;">農場盤面（3×5）</strong>
               <span style="font-size: 0.82rem; color: var(--muted); margin-left: 8px;" id="boardPlayerSub"></span>
             </div>
             <div class="board-player-tabs" id="boardPlayerTabs"></div>
           </div>
 
           <div class="palette-bar" id="paletteBar">
-            <button type="button" class="tool-btn active" data-tool="fence">🚧 柵（辺をクリック）</button>
-            <button type="button" class="tool-btn" data-tool="wood-house">🏠 木の家</button>
-            <button type="button" class="tool-btn" data-tool="clay-house">🧱 レンガの家</button>
-            <button type="button" class="tool-btn" data-tool="stone-house">🏰 石の家</button>
-            <button type="button" class="tool-btn" data-tool="field">🌾 畑</button>
-            <button type="button" class="tool-btn" data-tool="stable">🐎 厩（追加/解除）</button>
-            <button type="button" class="tool-btn" data-tool="empty">🧹 更地に戻す</button>
+            <button type="button" class="tool-btn active" data-tool="fence"><span class="swatch swatch-fence"></span>柵（最大15本）</button>
+            <button type="button" class="tool-btn" data-tool="wood-house"><span class="swatch swatch-wood"></span>木の家</button>
+            <button type="button" class="tool-btn" data-tool="clay-house"><span class="swatch swatch-clay"></span>レンガの家</button>
+            <button type="button" class="tool-btn" data-tool="stone-house"><span class="swatch swatch-stone"></span>石の家</button>
+            <button type="button" class="tool-btn" data-tool="field"><span class="swatch swatch-field"></span>畑</button>
+            <button type="button" class="tool-btn" data-tool="stable"><span class="swatch swatch-stable"></span>厩</button>
+            <button type="button" class="tool-btn" data-tool="empty"><span class="swatch swatch-empty"></span>空き地</button>
           </div>
 
-          <p class="tool-help" id="toolHelpText">
-            「柵（辺をクリック）」選択中：各辺をクリックすると柵を引いたり消したりできます（パネル間の共有辺は1本の線として表示・連動します）。
-          </p>
+          <div class="tool-help" id="toolHelpText">
+            <span>各辺をクリックすると柵を引いたり消したりできます（共有辺は1本としてカウント・表示）。</span>
+            <strong id="fenceCountBadge" style="color: var(--fence);">柵: 0 / 15本</strong>
+          </div>
 
           <div class="farm-layout">
             <div class="farm-grid-wrap">
@@ -1013,9 +1006,9 @@
         <div class="toolbar">
           <div class="toolbar-group">
             <button type="button" class="btn-primary" id="addPlayerBtn">＋ プレイヤー追加</button>
-            <button type="button" class="btn-secondary" id="roundModalBtn">📝 ラウンド一括入力</button>
+            <button type="button" class="btn-secondary" id="roundModalBtn">ラウンド一括入力</button>
             <button type="button" class="btn-secondary" id="undoBtn" disabled>↩ 元に戻す</button>
-            <button type="button" class="btn-success" id="saveMatchBtn">💾 試合を保存して履歴に追加</button>
+            <button type="button" class="btn-success" id="saveMatchBtn">試合を保存して履歴に追加</button>
           </div>
           <div class="toolbar-group">
             <button type="button" class="btn-secondary" id="toggleRuleBtn">ルール: 高得点勝利</button>
@@ -1142,11 +1135,12 @@
 
       var STORAGE_USERS_KEY = "sb_users_v1";
       var STORAGE_SESSION_KEY = "sb_session_v1";
-      var STORAGE_BOARD_PREFIX = "sb_board_v5_";
+      var STORAGE_BOARD_PREFIX = "sb_board_v6_";
 
       var ROWS = 3;
       var COLS = 5;
       var CELL_SIZE = 92;
+      var MAX_FENCES = 15;
 
       var authMode = "login";
       var currentPage = "score";
@@ -1235,6 +1229,7 @@
       var farmStageBox = document.getElementById("farmStageBox");
       var farmGrid = document.getElementById("farmGrid");
       var farmEdgesLayer = document.getElementById("farmEdgesLayer");
+      var fenceCountBadge = document.getElementById("fenceCountBadge");
 
       function readUsers() {
         try {
@@ -1372,43 +1367,61 @@
           .replace(/'/g, "&#39;");
       }
 
-      // 盤面全体の全ユニーク辺（水平線 (ROWS+1)*COLS 本 + 垂直線 ROWS*(COLS+1) 本）を扱う
       function getHorizontalFenceState(farm, hr, hc) {
-        if (hr === 0) {
-          return Boolean(farm[hc].fences.top);
-        }
-        if (hr === ROWS) {
-          return Boolean(farm[(ROWS - 1) * COLS + hc].fences.bottom);
-        }
+        if (hr === 0) return Boolean(farm[hc].fences.top);
+        if (hr === ROWS) return Boolean(farm[(ROWS - 1) * COLS + hc].fences.bottom);
         return Boolean(farm[(hr - 1) * COLS + hc].fences.bottom || farm[hr * COLS + hc].fences.top);
       }
 
       function setHorizontalFenceState(farm, hr, hc, val) {
-        if (hr > 0) {
-          farm[(hr - 1) * COLS + hc].fences.bottom = val;
-        }
-        if (hr < ROWS) {
-          farm[hr * COLS + hc].fences.top = val;
-        }
+        if (hr > 0) farm[(hr - 1) * COLS + hc].fences.bottom = val;
+        if (hr < ROWS) farm[hr * COLS + hc].fences.top = val;
       }
 
       function getVerticalFenceState(farm, vr, vc) {
-        if (vc === 0) {
-          return Boolean(farm[vr * COLS].fences.left);
-        }
-        if (vc === COLS) {
-          return Boolean(farm[vr * COLS + (COLS - 1)].fences.right);
-        }
+        if (vc === 0) return Boolean(farm[vr * COLS].fences.left);
+        if (vc === COLS) return Boolean(farm[vr * COLS + (COLS - 1)].fences.right);
         return Boolean(farm[vr * COLS + (vc - 1)].fences.right || farm[vr * COLS + vc].fences.left);
       }
 
       function setVerticalFenceState(farm, vr, vc, val) {
-        if (vc > 0) {
-          farm[vr * COLS + (vc - 1)].fences.right = val;
+        if (vc > 0) farm[vr * COLS + (vc - 1)].fences.right = val;
+        if (vc < COLS) farm[vr * COLS + vc].fences.left = val;
+      }
+
+      function countTotalFences(farm) {
+        var count = 0;
+        for (var hr = 0; hr <= ROWS; hr++) {
+          for (var hc = 0; hc < COLS; hc++) {
+            if (getHorizontalFenceState(farm, hr, hc)) count++;
+          }
         }
-        if (vc < COLS) {
-          farm[vr * COLS + vc].fences.left = val;
+        for (var vr = 0; vr < ROWS; vr++) {
+          for (var vc = 0; vc <= COLS; vc++) {
+            if (getVerticalFenceState(farm, vr, vc)) count++;
+          }
         }
+        return count;
+      }
+
+      function toggleHorizontalFence(farm, hr, hc) {
+        var current = getHorizontalFenceState(farm, hr, hc);
+        if (!current && countTotalFences(farm) >= MAX_FENCES) {
+          alert("柵は最大" + MAX_FENCES + "本までしか引けません。");
+          return false;
+        }
+        setHorizontalFenceState(farm, hr, hc, !current);
+        return true;
+      }
+
+      function toggleVerticalFence(farm, vr, vc) {
+        var current = getVerticalFenceState(farm, vr, vc);
+        if (!current && countTotalFences(farm) >= MAX_FENCES) {
+          alert("柵は最大" + MAX_FENCES + "本までしか引けません。");
+          return false;
+        }
+        setVerticalFenceState(farm, vr, vc, !current);
+        return true;
       }
 
       function findClosedPastureCellSet(farm) {
@@ -1547,22 +1560,13 @@
         };
       }
 
-      function getCellMeta(type, isInClosedPasture) {
-        switch (type) {
-          case "wood-house":
-            return { icon: "🏠", label: "木の家", cssType: "wood-house" };
-          case "clay-house":
-            return { icon: "🧱", label: "レンガの家", cssType: "clay-house" };
-          case "stone-house":
-            return { icon: "🏰", label: "石の家", cssType: "stone-house" };
-          case "field":
-            return { icon: "🌾", label: "畑", cssType: "field" };
-          default:
-            if (isInClosedPasture) {
-              return { icon: "🐑", label: "牧場", cssType: "pasture" };
-            }
-            return { icon: "🌱", label: "空き地", cssType: "empty" };
-        }
+      function getCellCssType(type, isInClosedPasture) {
+        if (type === "wood-house") return "wood-house";
+        if (type === "clay-house") return "clay-house";
+        if (type === "stone-house") return "stone-house";
+        if (type === "field") return "field";
+        if (isInClosedPasture) return "pasture";
+        return "empty";
       }
 
       function renderFarmBoard() {
@@ -1570,6 +1574,7 @@
           boardPlayerTabs.innerHTML = '<span style="font-size:0.85rem;color:var(--muted);">プレイヤーを追加してください</span>';
           farmGrid.innerHTML = "";
           farmEdgesLayer.innerHTML = "";
+          fenceCountBadge.textContent = "柵: 0 / " + MAX_FENCES + "本";
           return;
         }
 
@@ -1580,7 +1585,9 @@
         }
         var farm = ensurePlayerFarm(activePlayer);
         var closedPastureSet = findClosedPastureCellSet(farm);
+        var fenceCount = countTotalFences(farm);
 
+        fenceCountBadge.textContent = "柵: " + fenceCount + " / " + MAX_FENCES + "本";
         boardPlayerSub.textContent = "対象: " + activePlayer.name;
 
         var tabsHtml = "";
@@ -1606,20 +1613,16 @@
             var idx = r * COLS + c;
             var cell = farm[idx];
             var isClosedPasture = Boolean(closedPastureSet[idx]);
-            var meta = getCellMeta(cell.type, isClosedPasture);
+            var cssType = getCellCssType(cell.type, isClosedPasture);
 
             cellsHtml +=
-              '<div class="farm-cell type-' + meta.cssType + '" data-cell-idx="' + idx + '">' +
-                '<span class="cell-coord">' + (r + 1) + '-' + (c + 1) + '</span>' +
-                (cell.stable ? '<span class="stable-badge" title="厩">🐎</span>' : '') +
-                '<div class="cell-icon">' + meta.icon + '</div>' +
-                '<div class="cell-label">' + meta.label + '</div>' +
+              '<div class="farm-cell type-' + cssType + '" data-cell-idx="' + idx + '">' +
+                (cell.stable ? '<span class="stable-dot"></span>' : '') +
               '</div>';
           }
         }
         farmGrid.innerHTML = cellsHtml;
 
-        // 全水平線（4行×5列）と全垂直線（3行×6列）を1本ずつ描画
         var edgesHtml = "";
         for (var hr = 0; hr <= ROWS; hr++) {
           for (var hc = 0; hc < COLS; hc++) {
@@ -1723,7 +1726,7 @@
 
       function renderHistoryPage() {
         if (!board.matches || board.matches.length === 0) {
-          matchList.innerHTML = '<div class="empty-state">まだ保存された試合記録はありません。「得点計算」画面の「💾 試合を保存して履歴に追加」から保存できます。</div>';
+          matchList.innerHTML = '<div class="empty-state">まだ保存された試合記録はありません。「得点計算」画面の「試合を保存して履歴に追加」から保存できます。</div>';
           return;
         }
 
@@ -1944,7 +1947,6 @@
         renderFarmBoard();
       });
 
-      // 単一ライン（共有辺1本）クリックで柵を切り替える
       farmEdgesLayer.addEventListener("click", function (e) {
         var lineEl = e.target.closest(".fence-line");
         if (!lineEl) return;
@@ -1952,24 +1954,32 @@
         if (!activePlayer) return;
         var farm = ensurePlayerFarm(activePlayer);
 
+        var snapshot = JSON.parse(JSON.stringify({
+          players: board.players,
+          winRule: board.winRule,
+          rounds: board.rounds
+        }));
+
         var kind = lineEl.getAttribute("data-edge-kind");
-        pushUndo();
+        var changed = false;
         if (kind === "h") {
           var hr = Number(lineEl.getAttribute("data-hr"));
           var hc = Number(lineEl.getAttribute("data-hc"));
-          var nextH = !getHorizontalFenceState(farm, hr, hc);
-          setHorizontalFenceState(farm, hr, hc, nextH);
+          changed = toggleHorizontalFence(farm, hr, hc);
         } else if (kind === "v") {
           var vr = Number(lineEl.getAttribute("data-vr"));
           var vc = Number(lineEl.getAttribute("data-vc"));
-          var nextV = !getVerticalFenceState(farm, vr, vc);
-          setVerticalFenceState(farm, vr, vc, nextV);
+          changed = toggleVerticalFence(farm, vr, vc);
         }
-        saveBoard();
-        renderCurrentPage();
+
+        if (changed) {
+          undoStack.push(snapshot);
+          if (undoStack.length > 30) undoStack.shift();
+          saveBoard();
+          renderCurrentPage();
+        }
       });
 
-      // マスクリック時は建物・畑・厩・更地を配置（柵ツール選択時は最寄りの辺に柵を引く）
       farmGrid.addEventListener("click", function (e) {
         var cellEl = e.target.closest(".farm-cell");
         if (!cellEl) return;
@@ -1993,18 +2003,29 @@
           var distRight = rect.width - dx;
           var minDist = Math.min(distTop, distBottom, distLeft, distRight);
 
-          pushUndo();
+          var snapshot = JSON.parse(JSON.stringify({
+            players: board.players,
+            winRule: board.winRule,
+            rounds: board.rounds
+          }));
+
+          var changed = false;
           if (minDist === distTop) {
-            setHorizontalFenceState(farm, r, c, !getHorizontalFenceState(farm, r, c));
+            changed = toggleHorizontalFence(farm, r, c);
           } else if (minDist === distBottom) {
-            setHorizontalFenceState(farm, r + 1, c, !getHorizontalFenceState(farm, r + 1, c));
+            changed = toggleHorizontalFence(farm, r + 1, c);
           } else if (minDist === distLeft) {
-            setVerticalFenceState(farm, r, c, !getVerticalFenceState(farm, r, c));
+            changed = toggleVerticalFence(farm, r, c);
           } else {
-            setVerticalFenceState(farm, r, c + 1, !getVerticalFenceState(farm, r, c + 1));
+            changed = toggleVerticalFence(farm, r, c + 1);
           }
-          saveBoard();
-          renderCurrentPage();
+
+          if (changed) {
+            undoStack.push(snapshot);
+            if (undoStack.length > 30) undoStack.shift();
+            saveBoard();
+            renderCurrentPage();
+          }
           return;
         }
 
