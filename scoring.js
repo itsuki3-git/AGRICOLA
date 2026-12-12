@@ -469,15 +469,9 @@
     };
   }
 
-  function computeInitialAutoScore(farm, counters, majors, extraBonus, rounds) {
+  function computeInitialAutoScore(farm, counters, majors, extraBonus) {
     var stats = calculateFarmStatsWithAll(farm, counters, majors, extraBonus);
-    var roundSum = 0;
-    if (Array.isArray(rounds)) {
-      for (var i = 0; i < rounds.length; i++) {
-        roundSum += Number(rounds[i].points) || 0;
-      }
-    }
-    return stats.total + roundSum;
+    return stats.total;
   }
 
   global.BoardScoring = {
