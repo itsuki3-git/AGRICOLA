@@ -444,7 +444,6 @@ main {
   pointer-events: none;
 }
 
-/* 「柵の設置」選択時のみ枠線を操作可能にする */
 .farm-stage-box.fence-mode .farm-edges-layer {
   pointer-events: auto;
 }
@@ -732,7 +731,7 @@ main {
   text-align: right;
 }
 
-/* スマート日付入力＆自由記述メモ */
+/* カレンダー日付入力＆自由記述メモ */
 .meta-note-box {
   background: var(--bg);
   border: 1px solid var(--border);
@@ -743,31 +742,15 @@ main {
   gap: 12px;
 }
 
-.smart-date-box {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.date-top-row {
+.calendar-date-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 10px;
 }
 
-.date-pretty-badge {
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  color: #fde68a;
-  font-size: 0.78rem;
-  font-weight: 700;
-  padding: 3px 9px;
-  border-radius: 999px;
-}
-
-.date-controls-row {
+.calendar-picker-group {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -776,37 +759,27 @@ main {
 
 .date-input {
   width: auto;
-  min-width: 162px;
-  padding: 7px 10px;
-  font-size: 0.88rem;
-  background: var(--surface-2);
-}
-
-.date-quick-btns {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.date-chip-btn {
-  background: var(--surface-2);
-  color: var(--text);
-  border: 1px solid var(--border);
-  padding: 6px 10px;
-  font-size: 0.78rem;
+  min-width: 175px;
+  padding: 8px 12px;
+  font-size: 0.92rem;
   font-weight: 600;
-  border-radius: 999px;
+  background: var(--surface-2);
+  cursor: pointer;
+  color-scheme: dark;
 }
 
-.date-chip-btn:hover {
+.date-input:hover {
   border-color: var(--primary);
-  background: rgba(59, 130, 246, 0.16);
 }
 
-.date-chip-btn.active-preset {
-  border-color: var(--gold);
-  background: var(--gold-bg);
+.date-pretty-badge {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
   color: #fde68a;
+  font-size: 0.82rem;
+  font-weight: 700;
+  padding: 5px 10px;
+  border-radius: 999px;
 }
 
 .memo-row {
