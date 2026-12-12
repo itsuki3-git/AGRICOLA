@@ -435,12 +435,12 @@
       border-right: 5px solid var(--fence);
     }
 
-    /* 辺クリック用ホットスポット（柵ツール選択時に表示・クリックしやすくする） */
+    /* 辺クリック用ホットスポット */
     .fence-edge-zone {
       display: none;
       position: absolute;
       z-index: 5;
-      background: transparent;
+      background: rgba(249, 115, 22, 0.14);
       border-radius: 4px;
       transition: background-color 0.12s;
     }
@@ -450,11 +450,11 @@
     }
 
     .fence-edge-zone:hover {
-      background: rgba(249, 115, 22, 0.45);
+      background: rgba(249, 115, 22, 0.5);
     }
 
     .fence-edge-zone.active-fence {
-      background: rgba(249, 115, 22, 0.75);
+      background: rgba(249, 115, 22, 0.85);
     }
 
     .edge-top {
@@ -967,7 +967,7 @@
           </div>
 
           <p class="tool-help" id="toolHelpText">
-            「柵（辺をクリック）」選択中：各マスの<strong>上・下・左・右の辺</strong>をクリックすると、その辺だけに柵を引いたり消したりできます。
+            「柵（辺をクリック）」選択中：各マスの<strong>上・下・左・右の辺</strong>をクリックすると柵を引いたり消したりできます（隣り合うマス同士の共有辺は連動します）。
           </p>
 
           <div class="farm-layout">
@@ -1151,7 +1151,6 @@
             fences: createDefaultFences()
           });
         }
-        // アグリコラ風の初期家2軒（左列の中段・下段）
         cells[5].type = "wood-house";
         cells[10].type = "wood-house";
         return cells;
@@ -1353,14 +1352,6 @@
           .replace(/'/g, "&#39;");
       }
 
-      // ==========================================
-      // 3x5 盤面・辺ごとの柵ロジック
-      // ==========================================
-      function hasAnyFence(cell) {
-        if (!cell || !cell.fences) return false;
-        return Boolean(cell.fences.top || cell.fences.right || cell.fences.bottom || cell.fences.left);
-      }
-
       function toggleFenceEdge(farm, idx, side) {
         var r = Math.floor(idx / COLS);
         var c = idx % COLS;
@@ -1371,7 +1362,6 @@
         var nextVal = !cell.fences[side];
         cell.fences[side] = nextVal;
 
-        // 隣接マスと辺を共有している場合は同期
         if (side === "top" && r > 0) {
           farm[(r - 1) * COLS + c].fences.bottom = nextVal;
         } else if (side === "bottom" && r < ROWS - 1) {
@@ -1383,7 +1373,6 @@
         }
       }
 
-      // 柵で閉じた連結領域を牧場として判定する
       function findClosedPastureCellSet(farm) {
         var closedSet = {};
         var visited = {};
@@ -1393,7 +1382,6 @@
           var startCell = farm[startIdx];
           var startType = startCell.type;
 
-          // 家や畑のマスは牧場領域に含めない
           if (startType === "wood-house" || startType === "clay-house" || startType === "stone-house" || startType === "field") {
             visited[startIdx] = true;
             continue;
@@ -1416,7 +1404,6 @@
               hasFenceOnComponent = true;
             }
 
-            // 4方向への移動可否（その辺に柵があるか、盤外か）
             var dirs = [
               { side: "top", nr: r - 1, nc: c },
               { side: "bottom", nr: r + 1, nc: c },
@@ -1426,18 +1413,13 @@
 
             for (var d = 0; d < dirs.length; d++) {
               var dir = dirs[d];
-              if (f[dir.side]) {
-                // この辺には柵がある＝壁なので通り抜けない
-                continue;
-              }
-              // 柵がないのに盤外へ出ている＝閉じていない
+              if (f[dir.side]) continue;
               if (dir.nr < 0 || dir.nr >= ROWS || dir.nc < 0 || dir.nc >= COLS) {
                 isClosed = false;
                 continue;
               }
               var nIdx = dir.nr * COLS + dir.nc;
               var nCell = farm[nIdx];
-              // 隣接マスが家や畑の場合、柵なしで接していると閉じていない扱い
               if (nCell.type === "wood-house" || nCell.type === "clay-house" || nCell.type === "stone-house" || nCell.type === "field") {
                 isClosed = false;
                 continue;
@@ -1495,7 +1477,6 @@
 
         var housePoints = clayCount * 1 + stoneCount * 2;
         var totalRooms = woodCount + clayCount + stoneCount;
-
         var fieldPoints = fieldCount <= 1 ? -1 : Math.min(4, fieldCount - 1);
 
         var pasturePoints = 0;
@@ -1616,9 +1597,6 @@
         document.getElementById("statBoardTotal").textContent = (stats.total >= 0 ? "+" : "") + stats.total + " 点";
       }
 
-      // ==========================================
-      // スコアボード・履歴・ランキング描画
-      // ==========================================
       function getLeadersFromPlayers(players, winRule) {
         if (!players || players.length === 0) return [];
         var best = players[0].score;
@@ -1821,9 +1799,6 @@
         }
       }
 
-      // ==========================================
-      // イベント登録
-      // ==========================================
       document.querySelector(".nav-tabs").addEventListener("click", function (e) {
         var btn = e.target.closest(".nav-tab");
         if (!btn) return;
@@ -1899,7 +1874,6 @@
         syncScreen();
       });
 
-      // 3x5 盤面操作イベント
       boardPlayerTabs.addEventListener("click", function (e) {
         var btn = e.target.closest(".board-player-tab");
         if (!btn) return;
@@ -1929,7 +1903,6 @@
         if (selectedTool === "fence") {
           var side = edgeEl ? edgeEl.getAttribute("data-edge-side") : null;
           if (!side) {
-            // 辺のホットスポット以外をクリックした場合はクリック位置から最も近い辺を判定
             var rect = cellEl.getBoundingClientRect();
             var dx = e.clientX - rect.left;
             var dy = e.clientY - rect.top;
@@ -1950,7 +1923,6 @@
           return;
         }
 
-        // 辺ホットスポットをクリックしたときは、柵ツール以外でもその辺の柵を切り替えられるようにする
         if (edgeEl) {
           var edgeSide = edgeEl.getAttribute("data-edge-side");
           if (edgeSide) {
@@ -2003,7 +1975,6 @@
         renderCurrentPage();
       });
 
-      // スコア操作イベント
       document.getElementById("addPlayerBtn").addEventListener("click", function () {
         document.getElementById("newPlayerName").value = "プレイヤー" + (board.players.length + 1);
         document.getElementById("newPlayerScore").value = "0";
@@ -2198,7 +2169,6 @@
         alert("試合を「過去の記録」と「ランキング」に保存しました。");
       });
 
-      // 2ページ目: 過去の記録イベント
       matchList.addEventListener("click", function (e) {
         var btn = e.target.closest("button");
         if (!btn) return;
@@ -2239,7 +2209,6 @@
         renderCurrentPage();
       });
 
-      // 3ページ目: ランキング並び替え
       document.getElementById("rankByTotalBtn").addEventListener("click", function () {
         rankSortKey = "total";
         renderRankingPage();
@@ -2255,7 +2224,6 @@
         renderRankingPage();
       });
 
-      // モーダル閉じる
       document.addEventListener("click", function (e) {
         var closeId = e.target.getAttribute("data-close");
         if (closeId) {
