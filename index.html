@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ゲームスコアボード（3×5盤面・牧場空間数得点対応）</title>
+  <title>ゲームスコアボード（3×5盤面・盤面下に人の数等入力欄）</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -59,7 +59,7 @@
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 10px 12px;
+      padding: 9px 12px;
       width: 100%;
     }
 
@@ -371,11 +371,45 @@
       overflow-x: auto;
     }
 
-    .below-board-bar {
+    /* 盤面下の入力エリア */
+    .below-board-inputs {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+
+    .below-inputs-title {
+      font-size: 0.92rem;
+      font-weight: 700;
+      margin-bottom: 10px;
       display: flex;
-      flex-wrap: wrap;
+      justify-content: space-between;
       align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .below-inputs-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 10px;
+    }
+
+    @media (max-width: 640px) {
+      .below-inputs-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .mini-field label {
+      font-size: 0.78rem;
+      margin-bottom: 4px;
+    }
+
+    .mini-field input {
+      padding: 8px 10px;
+      font-size: 0.9rem;
     }
 
     /* 共有辺1本描画用ステージ（3行 x 5列 = 460 x 276） */
@@ -401,9 +435,6 @@
       background: #223828;
       border: 1px solid rgba(255, 255, 255, 0.14);
       cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
       transition: filter 0.15s;
     }
 
@@ -434,22 +465,6 @@
 
     .farm-cell.type-pasture {
       background: #15803d;
-    }
-
-    /* 盤面上の人はアイコンのみ表示（1部屋最大2人） */
-    .person-icons-wrap {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 2px;
-      pointer-events: none;
-    }
-
-    .person-icon {
-      font-size: 1.55rem;
-      line-height: 1;
-      pointer-events: none;
-      filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5));
     }
 
     .stable-dot {
@@ -910,7 +925,6 @@
             <div class="limit-badges">
               <span id="fenceCountBadge" style="color: var(--fence);">柵: 0 / 15本</span>
               <span id="stableCountBadge" style="color: #fbbf24;">厩: 0 / 4つ</span>
-              <span id="personCountBadge" style="color: #93c5fd;">配置中の人: 0人（1人3点・1部屋最大2人）</span>
             </div>
           </div>
 
@@ -937,9 +951,26 @@
                 </div>
               </div>
 
-              <!-- 盤面の下に人を配置ボタンを配置 -->
-              <div class="below-board-bar" id="belowBoardBar">
-                <button type="button" class="tool-btn" data-tool="person">人を配置</button>
+              <!-- 盤面の下に「人の数」などを入力するエリア -->
+              <div class="below-board-inputs">
+                <div class="below-inputs-title">
+                  <span>人の数・補正点入力</span>
+                  <span id="belowPeopleScorePreview" style="color: var(--gold); font-size: 0.85rem;">+0 点</span>
+                </div>
+                <div class="below-inputs-grid">
+                  <div class="mini-field">
+                    <label for="peopleCountInput">人の数</label>
+                    <input type="number" id="peopleCountInput" min="0" step="1" value="0" />
+                  </div>
+                  <div class="mini-field">
+                    <label for="peoplePointsPerInput">1人あたりの点数</label>
+                    <input type="number" id="peoplePointsPerInput" step="1" value="3" />
+                  </div>
+                  <div class="mini-field">
+                    <label for="extraBonusInput">追加ボーナス点</label>
+                    <input type="number" id="extraBonusInput" step="1" value="0" />
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -949,7 +980,7 @@
               <div class="summary-row"><span>畑</span><strong id="statFields">0枚 (0点)</strong></div>
               <div class="summary-row"><span>柵で囲まれた牧場</span><strong id="statPastures">0空間 (-1点)</strong></div>
               <div class="summary-row"><span>厩（柵内・最大4つ）</span><strong id="statStables">0軒 (0点)</strong></div>
-              <div class="summary-row"><span>配置中の人（1人3点）</span><strong id="statPersons">0人 (+0点)</strong></div>
+              <div class="summary-row"><span>人の数・補正</span><strong id="statPeopleInputs">0人 (+0点)</strong></div>
               <div class="summary-row"><span>未使用スペース</span><strong id="statEmpty">0マス (0点)</strong></div>
               <div class="summary-total">
                 <span>盤面スコア合計</span>
@@ -1085,15 +1116,13 @@
 
       var STORAGE_USERS_KEY = "sb_users_v1";
       var STORAGE_SESSION_KEY = "sb_session_v1";
-      var STORAGE_BOARD_PREFIX = "sb_solo_v5_";
+      var STORAGE_BOARD_PREFIX = "sb_solo_v6_";
 
       var ROWS = 3;
       var COLS = 5;
       var CELL_SIZE = 92;
       var MAX_FENCES = 15;
       var MAX_STABLES = 4;
-      var MAX_PERSONS_PER_ROOM = 2;
-      var PERSON_POINTS = 3;
 
       var authMode = "login";
       var currentPage = "score";
@@ -1116,7 +1145,6 @@
           cells.push({
             type: "empty",
             stable: false,
-            persons: 0,
             fences: createDefaultFences()
           });
         }
@@ -1141,9 +1169,6 @@
             };
           }
           farm[i].stable = Boolean(farm[i].stable);
-          var rawPersons = typeof farm[i].persons === "number" ? farm[i].persons : (farm[i].person ? 1 : 0);
-          var clamped = Math.max(0, Math.min(MAX_PERSONS_PER_ROOM, Math.floor(rawPersons)));
-          farm[i].persons = isHouseType(farm[i].type) ? clamped : 0;
         }
         return farm;
       }
@@ -1152,6 +1177,9 @@
         playerName: "プレイヤー",
         score: 0,
         farm: createInitialFarm(),
+        peopleCount: 0,
+        peoplePointsPer: 3,
+        extraBonus: 0,
         rounds: [],
         matches: []
       };
@@ -1184,7 +1212,11 @@
       var farmEdgesLayer = document.getElementById("farmEdgesLayer");
       var fenceCountBadge = document.getElementById("fenceCountBadge");
       var stableCountBadge = document.getElementById("stableCountBadge");
-      var personCountBadge = document.getElementById("personCountBadge");
+
+      var peopleCountInput = document.getElementById("peopleCountInput");
+      var peoplePointsPerInput = document.getElementById("peoplePointsPerInput");
+      var extraBonusInput = document.getElementById("extraBonusInput");
+      var belowPeopleScorePreview = document.getElementById("belowPeopleScorePreview");
 
       function readUsers() {
         try {
@@ -1219,6 +1251,9 @@
           playerName: (currentUser && currentUser.name) || "プレイヤー",
           score: 0,
           farm: createInitialFarm(),
+          peopleCount: 0,
+          peoplePointsPer: 3,
+          extraBonus: 0,
           rounds: [],
           matches: []
         };
@@ -1235,6 +1270,9 @@
               playerName: parsed.playerName || (currentUser && currentUser.name) || "プレイヤー",
               score: Number(parsed.score) || 0,
               farm: ensureFarm(parsed.farm),
+              peopleCount: Math.max(0, Math.floor(Number(parsed.peopleCount) || 0)),
+              peoplePointsPer: Number.isFinite(Number(parsed.peoplePointsPer)) ? Number(parsed.peoplePointsPer) : 3,
+              extraBonus: Number.isFinite(Number(parsed.extraBonus)) ? Number(parsed.extraBonus) : 0,
               rounds: Array.isArray(parsed.rounds) ? parsed.rounds : [],
               matches: Array.isArray(parsed.matches) ? parsed.matches : []
             };
@@ -1258,6 +1296,9 @@
           playerName: state.playerName,
           score: state.score,
           farm: state.farm,
+          peopleCount: state.peopleCount,
+          peoplePointsPer: state.peoplePointsPer,
+          extraBonus: state.extraBonus,
           rounds: state.rounds
         })));
         if (undoStack.length > 30) {
@@ -1361,16 +1402,6 @@
         return count;
       }
 
-      function countTotalPersons(farm) {
-        var count = 0;
-        for (var i = 0; i < farm.length; i++) {
-          if (isHouseType(farm[i].type)) {
-            count += (Number(farm[i].persons) || 0);
-          }
-        }
-        return count;
-      }
-
       function toggleHorizontalFence(farm, hr, hc) {
         var current = getHorizontalFenceState(farm, hr, hc);
         if (!current && countTotalFences(farm) >= MAX_FENCES) {
@@ -1391,7 +1422,6 @@
         return true;
       }
 
-      /* 柵で囲まれた牧場空間（連結成分）を検出 */
       function analyzeClosedPastures(farm) {
         var closedCellSet = {};
         var spaceCount = 0;
@@ -1476,7 +1506,6 @@
         var fieldCount = 0;
         var fencedStableCount = 0;
         var totalStableCount = 0;
-        var personCount = 0;
         var emptyCount = 0;
 
         var pastureInfo = analyzeClosedPastures(farm);
@@ -1488,9 +1517,6 @@
           var isInClosedPasture = Boolean(closedPastureSet[i]);
 
           if (cell.stable) totalStableCount++;
-          if (isHouseType(cell.type)) {
-            personCount += (Number(cell.persons) || 0);
-          }
 
           if (cell.type === "wood-house") {
             woodCount++;
@@ -1514,8 +1540,6 @@
         var totalRooms = woodCount + clayCount + stoneCount;
         var fieldPoints = fieldCount <= 1 ? -1 : Math.min(4, fieldCount - 1);
 
-        /* 柵で囲まれた牧場「空間の数」で得点計算:
-           0個:-1点, 1個:1点, 2個:2点, 3個:3点, 4個以上:4点 */
         var pasturePoints = -1;
         if (pastureSpaceCount === 0) pasturePoints = -1;
         else if (pastureSpaceCount === 1) pasturePoints = 1;
@@ -1524,9 +1548,14 @@
         else pasturePoints = 4;
 
         var stablePoints = Math.min(4, fencedStableCount);
-        var personPoints = personCount * PERSON_POINTS;
+
+        var pCount = Math.max(0, Math.floor(Number(state.peopleCount) || 0));
+        var pPer = Number(state.peoplePointsPer) || 0;
+        var bonus = Number(state.extraBonus) || 0;
+        var peopleAndBonusPoints = pCount * pPer + bonus;
+
         var emptyPoints = -emptyCount;
-        var total = housePoints + fieldPoints + pasturePoints + stablePoints + personPoints + emptyPoints;
+        var total = housePoints + fieldPoints + pasturePoints + stablePoints + peopleAndBonusPoints + emptyPoints;
 
         return {
           totalRooms: totalRooms,
@@ -1538,8 +1567,8 @@
           totalStableCount: totalStableCount,
           fencedStableCount: fencedStableCount,
           stablePoints: stablePoints,
-          personCount: personCount,
-          personPoints: personPoints,
+          peopleCount: pCount,
+          peopleAndBonusPoints: peopleAndBonusPoints,
           emptyCount: emptyCount,
           emptyPoints: emptyPoints,
           total: total
@@ -1555,27 +1584,22 @@
         return "empty";
       }
 
-      function syncToolActiveStates() {
-        var allToolBtns = document.querySelectorAll(".tool-btn[data-tool]");
-        for (var t = 0; t < allToolBtns.length; t++) {
-          allToolBtns[t].classList.toggle("active", allToolBtns[t].getAttribute("data-tool") === selectedTool);
-        }
-        farmStageBox.classList.toggle("fence-mode", selectedTool === "fence");
-      }
-
       function renderFarmBoard() {
         var farm = ensureFarm(state.farm);
         var pastureInfo = analyzeClosedPastures(farm);
         var closedPastureSet = pastureInfo.closedCellSet;
         var fenceCount = countTotalFences(farm);
         var stableCount = countTotalStables(farm);
-        var personCount = countTotalPersons(farm);
 
         fenceCountBadge.textContent = "柵: " + fenceCount + " / " + MAX_FENCES + "本";
         stableCountBadge.textContent = "厩: " + stableCount + " / " + MAX_STABLES + "つ";
-        personCountBadge.textContent = "配置中の人: " + personCount + "人（1人3点・1部屋最大2人）";
 
-        syncToolActiveStates();
+        var toolBtns = document.querySelectorAll("#paletteBar .tool-btn");
+        for (var t = 0; t < toolBtns.length; t++) {
+          toolBtns[t].classList.toggle("active", toolBtns[t].getAttribute("data-tool") === selectedTool);
+        }
+
+        farmStageBox.classList.toggle("fence-mode", selectedTool === "fence");
 
         var cellsHtml = "";
         for (var r = 0; r < ROWS; r++) {
@@ -1585,20 +1609,9 @@
             var isClosedPasture = Boolean(closedPastureSet[idx]);
             var cssType = getCellCssType(cell.type, isClosedPasture);
 
-            var iconsHtml = "";
-            var pCount = isHouseType(cell.type) ? (Number(cell.persons) || 0) : 0;
-            if (pCount > 0) {
-              iconsHtml = '<div class="person-icons-wrap">';
-              for (var p = 0; p < pCount; p++) {
-                iconsHtml += '<span class="person-icon">👤</span>';
-              }
-              iconsHtml += "</div>";
-            }
-
             cellsHtml +=
               '<div class="farm-cell type-' + cssType + '" data-cell-idx="' + idx + '">' +
                 (cell.stable ? '<span class="stable-dot"></span>' : '') +
-                iconsHtml +
               '</div>';
           }
         }
@@ -1627,12 +1640,18 @@
         }
         farmEdgesLayer.innerHTML = edgesHtml;
 
+        peopleCountInput.value = String(state.peopleCount);
+        peoplePointsPerInput.value = String(state.peoplePointsPer);
+        extraBonusInput.value = String(state.extraBonus);
+
         var stats = calculateFarmStats(farm);
+        belowPeopleScorePreview.textContent = (stats.peopleAndBonusPoints >= 0 ? "+" : "") + stats.peopleAndBonusPoints + " 点";
+
         document.getElementById("statHouses").textContent = stats.totalRooms + "部屋 (" + (stats.housePoints >= 0 ? "+" : "") + stats.housePoints + "点)";
         document.getElementById("statFields").textContent = stats.fieldCount + "枚 (" + (stats.fieldPoints >= 0 ? "+" : "") + stats.fieldPoints + "点)";
         document.getElementById("statPastures").textContent = stats.pastureSpaceCount + "空間 (" + (stats.pasturePoints >= 0 ? "+" : "") + stats.pasturePoints + "点)";
         document.getElementById("statStables").textContent = stats.fencedStableCount + "/" + stats.totalStableCount + "軒 (+" + stats.stablePoints + "点)";
-        document.getElementById("statPersons").textContent = stats.personCount + "人 (+" + stats.personPoints + "点)";
+        document.getElementById("statPeopleInputs").textContent = stats.peopleCount + "人 (" + (stats.peopleAndBonusPoints >= 0 ? "+" : "") + stats.peopleAndBonusPoints + "点)";
         document.getElementById("statEmpty").textContent = stats.emptyCount + "マス (" + stats.emptyPoints + "点)";
         document.getElementById("statBoardTotal").textContent = (stats.total >= 0 ? "+" : "") + stats.total + " 点";
       }
@@ -1769,6 +1788,23 @@
         }
       }
 
+      function handleBelowInputChange() {
+        var pCount = Math.max(0, Math.floor(Number(peopleCountInput.value) || 0));
+        var pPer = Number(peoplePointsPerInput.value);
+        var bonus = Number(extraBonusInput.value);
+
+        state.peopleCount = pCount;
+        state.peoplePointsPer = Number.isFinite(pPer) ? pPer : 0;
+        state.extraBonus = Number.isFinite(bonus) ? bonus : 0;
+
+        saveState();
+        renderFarmBoard();
+      }
+
+      peopleCountInput.addEventListener("input", handleBelowInputChange);
+      peoplePointsPerInput.addEventListener("input", handleBelowInputChange);
+      extraBonusInput.addEventListener("input", handleBelowInputChange);
+
       document.querySelector(".nav-tabs").addEventListener("click", function (e) {
         var btn = e.target.closest(".nav-tab");
         if (!btn) return;
@@ -1846,15 +1882,12 @@
         syncScreen();
       });
 
-      function handleToolSelect(e) {
-        var btn = e.target.closest(".tool-btn[data-tool]");
+      document.getElementById("paletteBar").addEventListener("click", function (e) {
+        var btn = e.target.closest(".tool-btn");
         if (!btn) return;
         selectedTool = btn.getAttribute("data-tool");
         renderFarmBoard();
-      }
-
-      document.getElementById("paletteBar").addEventListener("click", handleToolSelect);
-      document.getElementById("belowBoardBar").addEventListener("click", handleToolSelect);
+      });
 
       farmEdgesLayer.addEventListener("click", function (e) {
         var lineEl = e.target.closest(".fence-line");
@@ -1865,6 +1898,9 @@
           playerName: state.playerName,
           score: state.score,
           farm: state.farm,
+          peopleCount: state.peopleCount,
+          peoplePointsPer: state.peoplePointsPer,
+          extraBonus: state.extraBonus,
           rounds: state.rounds
         }));
 
@@ -1914,6 +1950,9 @@
             playerName: state.playerName,
             score: state.score,
             farm: state.farm,
+            peopleCount: state.peopleCount,
+            peoplePointsPer: state.peoplePointsPer,
+            extraBonus: state.extraBonus,
             rounds: state.rounds
           }));
 
@@ -1953,30 +1992,13 @@
           return;
         }
 
-        if (selectedTool === "person") {
-          if (!isHouseType(cell.type)) {
-            alert("人は家（木の家・レンガの家・石の家）にのみ配置できます。");
-            return;
-          }
-          var currPersons = Number(cell.persons) || 0;
-          pushUndo();
-          cell.persons = (currPersons + 1) % (MAX_PERSONS_PER_ROOM + 1);
-          saveState();
-          renderCurrentPage();
-          return;
-        }
-
         pushUndo();
         if (selectedTool === "empty") {
           cell.type = "empty";
           cell.stable = false;
-          cell.persons = 0;
         } else {
           cell.type = selectedTool;
           cell.stable = false;
-          if (!isHouseType(selectedTool)) {
-            cell.persons = 0;
-          }
         }
         saveState();
         renderCurrentPage();
@@ -1995,6 +2017,9 @@
         if (!confirm("盤面を初期配置に戻しますか？")) return;
         pushUndo();
         state.farm = createInitialFarm();
+        state.peopleCount = 0;
+        state.peoplePointsPer = 3;
+        state.extraBonus = 0;
         saveState();
         renderCurrentPage();
       });
@@ -2069,6 +2094,9 @@
         state.playerName = prev.playerName;
         state.score = prev.score;
         state.farm = prev.farm;
+        state.peopleCount = prev.peopleCount;
+        state.peoplePointsPer = prev.peoplePointsPer;
+        state.extraBonus = prev.extraBonus;
         state.rounds = prev.rounds;
         saveState();
         renderCurrentPage();
@@ -2098,6 +2126,9 @@
           playerName: state.playerName,
           score: state.score,
           farm: JSON.parse(JSON.stringify(state.farm)),
+          peopleCount: state.peopleCount,
+          peoplePointsPer: state.peoplePointsPer,
+          extraBonus: state.extraBonus,
           rounds: JSON.parse(JSON.stringify(state.rounds))
         });
 
@@ -2122,6 +2153,9 @@
           state.playerName = target.playerName || state.playerName;
           state.score = Number(target.score) || 0;
           state.farm = ensureFarm(JSON.parse(JSON.stringify(target.farm || createInitialFarm())));
+          state.peopleCount = Math.max(0, Math.floor(Number(target.peopleCount) || 0));
+          state.peoplePointsPer = Number.isFinite(Number(target.peoplePointsPer)) ? Number(target.peoplePointsPer) : 3;
+          state.extraBonus = Number.isFinite(Number(target.extraBonus)) ? Number(target.extraBonus) : 0;
           state.rounds = JSON.parse(JSON.stringify(target.rounds || []));
           saveState();
           setPage("score");
