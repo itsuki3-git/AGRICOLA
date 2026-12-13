@@ -999,6 +999,7 @@ main {
   position: absolute;
   pointer-events: none;
   background: transparent;
+  transition: background-color 0.12s;
 }
 
 .edit-mini-stage.fence-mode .edit-fence-line {
@@ -1022,9 +1023,10 @@ main {
   left: 3px;
   right: 3px;
   top: 50%;
-  height: 2px;
-  margin-top: -1px;
-  background: rgba(249, 115, 22, 0.28);
+  height: 3px;
+  margin-top: -1.5px;
+  border-radius: 999px;
+  background: rgba(249, 115, 22, 0.32);
 }
 
 .edit-mini-stage.fence-mode .edit-fence-line.v-line::after {
@@ -1033,9 +1035,14 @@ main {
   top: 3px;
   bottom: 3px;
   left: 50%;
-  width: 2px;
-  margin-left: -1px;
-  background: rgba(249, 115, 22, 0.28);
+  width: 3px;
+  margin-left: -1.5px;
+  border-radius: 999px;
+  background: rgba(249, 115, 22, 0.32);
+}
+
+.edit-mini-stage.fence-mode .edit-fence-line:hover {
+  background: rgba(249, 115, 22, 0.24);
 }
 
 .edit-fence-line.has-fence.h-line::after {
@@ -1048,6 +1055,7 @@ main {
   margin-top: -2px;
   border-radius: 999px;
   background: var(--fence);
+  box-shadow: 0 0 5px rgba(249, 115, 22, 0.65);
 }
 
 .edit-fence-line.has-fence.v-line::after {
@@ -1060,6 +1068,7 @@ main {
   margin-left: -2px;
   border-radius: 999px;
   background: var(--fence);
+  box-shadow: 0 0 5px rgba(249, 115, 22, 0.65);
 }
 
 .match-edit-actions {
