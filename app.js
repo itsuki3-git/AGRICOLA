@@ -4,7 +4,7 @@
   var Scoring = window.BoardScoring;
   var Auth = window.BoardAuth;
 
-  var STORAGE_BOARD_PREFIX = "sb_solo_v20_";
+  var STORAGE_BOARD_PREFIX = "sb_solo_v21_";
   var BOARD_BASE_WIDTH = 460;
   var CELL_SIZE = 92;
   var MINI_CELL_SIZE = 60;
@@ -600,7 +600,7 @@
         '<div class="match-edit-section">' +
           '<div class="match-edit-section-head">' +
             '<span>盤面（3×5）</span>' +
-            '<span style="color:var(--muted);font-weight:600;">柵 ' + dFences + '/15 ・ 厩 ' + dStables + '/4</span>' +
+            '<span style="color:var(--fence);font-weight:700;">柵 ' + dFences + '/15 ・ <span style="color:#fbbf24;">厩 ' + dStables + '/4</span></span>' +
           '</div>' +
           '<div class="palette-bar" style="margin-bottom:4px;">' + toolHtml + '</div>' +
           '<div class="edit-mini-grid-wrap">' +
@@ -1207,7 +1207,9 @@
       } else if (kind === "v") {
         changed = Scoring.toggleVerticalFence(dFarm, Number(edgeEl.getAttribute("data-vr")), Number(edgeEl.getAttribute("data-vc")));
       }
-      if (changed) {
+      if (!changed && Scoring.countTotalFences(dFarm) >= Scoring.MAX_FENCES) {
+        alert("柵は最大" + Scoring.MAX_FENCES + "本までしか置けません。");
+      } else if (changed) {
         editDraft.farm = dFarm;
         refreshEditDraftScore();
         renderHistoryPage();
@@ -1239,7 +1241,9 @@
         else if (minDist === distBottom) fChanged = Scoring.toggleHorizontalFence(farm, r + 1, c);
         else if (minDist === distLeft) fChanged = Scoring.toggleVerticalFence(farm, r, c);
         else fChanged = Scoring.toggleVerticalFence(farm, r, c + 1);
-        if (fChanged) {
+        if (!fChanged && Scoring.countTotalFences(farm) >= Scoring.MAX_FENCES) {
+          alert("柵は最大" + Scoring.MAX_FENCES + "本までしか置けません。");
+        } else if (fChanged) {
           editDraft.farm = farm;
           refreshEditDraftScore();
           renderHistoryPage();
