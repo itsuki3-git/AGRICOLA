@@ -898,6 +898,38 @@ main {
   font-weight: 700;
 }
 
+.match-edit-form {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.match-edit-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 600px) {
+  .match-edit-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.match-edit-field label {
+  margin-bottom: 4px;
+}
+
+.match-edit-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
 .rank-table-wrap {
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
