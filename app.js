@@ -253,6 +253,27 @@
     document.getElementById("extraBonusInput").value = String(details.extraBonus);
   }
 
+  function renderCountersUI(cnt) {
+    document.getElementById("cntValPerson").textContent = String(cnt.person);
+    document.getElementById("cntValSheep").textContent = String(cnt.sheep);
+    document.getElementById("cntValBoar").textContent = String(cnt.boar);
+    document.getElementById("cntValCow").textContent = String(cnt.cow);
+    document.getElementById("cntValGrain").textContent = String(cnt.grain);
+    document.getElementById("cntValVeg").textContent = String(cnt.veg);
+
+    var btns = document.querySelectorAll("#belowCounterArea .step-pm-btn");
+    for (var i = 0; i < btns.length; i++) {
+      var key = btns[i].getAttribute("data-counter");
+      var delta = Number(btns[i].getAttribute("data-delta")) || 0;
+      var val = cnt[key] || 0;
+      if (key === "person") {
+        btns[i].disabled = delta > 0 ? val >= Scoring.MAX_PERSON : val <= Scoring.MIN_PERSON;
+      } else {
+        btns[i].disabled = delta < 0 && val <= 0;
+      }
+    }
+  }
+
   function renderFarmBoard() {
     var farm = Scoring.ensureFarm(state.farm);
     var pastureInfo = Scoring.analyzeClosedPastures(farm);
@@ -310,12 +331,8 @@
     farmEdgesLayer.innerHTML = edgesHtml;
 
     var cnt = Scoring.normalizeCounters(state.counters);
-    document.getElementById("cntValPerson").textContent = String(cnt.person);
-    document.getElementById("cntValSheep").textContent = String(cnt.sheep);
-    document.getElementById("cntValBoar").textContent = String(cnt.boar);
-    document.getElementById("cntValCow").textContent = String(cnt.cow);
-    document.getElementById("cntValGrain").textContent = String(cnt.grain);
-    document.getElementById("cntValVeg").textContent = String(cnt.veg);
+    state.counters = cnt;
+    renderCountersUI(cnt);
 
     var stats = calculateFarmStats(farm);
     renderMajorImprovementsUI(stats);
@@ -504,12 +521,19 @@
 
   document.getElementById("belowCounterArea").addEventListener("click", function (e) {
     var btn = e.target.closest(".step-pm-btn");
-    if (!btn) return;
+    if (!btn || btn.disabled) return;
     var key = btn.getAttribute("data-counter");
     var delta = Number(btn.getAttribute("data-delta")) || 0;
     var cnt = Scoring.normalizeCounters(state.counters);
     var currentVal = cnt[key] || 0;
-    var nextVal = Math.max(0, currentVal + delta);
+    var nextVal;
+
+    if (key === "person") {
+      nextVal = Math.min(Scoring.MAX_PERSON, Math.max(Scoring.MIN_PERSON, currentVal + delta));
+    } else {
+      nextVal = Math.max(0, currentVal + delta);
+    }
+
     if (nextVal === currentVal) return;
 
     pushUndo();
