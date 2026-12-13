@@ -24,6 +24,7 @@
   var currentUser = null;
   var currentBoardScale = 1;
   var undoStack = [];
+  var editingMatchId = null;
 
   function pad2(n) {
     return ("0" + n).slice(-2);
@@ -149,6 +150,7 @@
       state = getDefaultState();
     }
     undoStack = [];
+    editingMatchId = null;
   }
 
   function saveState() {
@@ -201,6 +203,9 @@
 
   function setPage(pageName) {
     currentPage = pageName;
+    if (pageName !== "history") {
+      editingMatchId = null;
+    }
     var navButtons = document.querySelectorAll(".nav-tab");
     for (var i = 0; i < navButtons.length; i++) {
       navButtons[i].classList.toggle("active", navButtons[i].getAttribute("data-page") === pageName);
@@ -439,6 +444,11 @@
     for (var i = 0; i < state.matches.length; i++) {
       var m = state.matches[i];
       var displayDate = m.playDate ? formatPrettyDate(m.playDate) : (m.dateText || "");
+      var isEditing = editingMatchId === m.id;
+      var editDateVal = m.playDate || getTodayDateStr();
+      var editScoreVal = Number(m.score) || 0;
+      var editMemoVal = typeof m.memo === "string" ? m.memo : "";
+
       html +=
         '<article class="match-card" data-match-id="' + escapeHtml(m.id) + '">' +
           '<div class="match-top">' +
@@ -447,12 +457,35 @@
               '<div class="match-meta">登録日時: ' + escapeHtml(m.dateText || "") + '</div>' +
             '</div>' +
             '<div class="toolbar-group">' +
+              '<button type="button" class="btn-secondary" data-match-action="edit">修正</button>' +
               '<button type="button" class="btn-secondary" data-match-action="restore">この記録を復元</button>' +
               '<button type="button" class="btn-danger" data-match-action="delete">削除</button>' +
             '</div>' +
           '</div>' +
           '<span class="match-score-chip">' + escapeHtml(m.playerName || state.playerName) + ': ' + m.score + ' 点</span>' +
           (m.memo ? ('<div class="match-memo-text">' + escapeHtml(m.memo) + '</div>') : '') +
+          (isEditing
+            ? ('<div class="match-edit-form">' +
+                '<div class="match-edit-grid">' +
+                  '<div class="match-edit-field">' +
+                    '<label>プレイ日付</label>' +
+                    '<input type="date" class="date-input edit-play-date" value="' + escapeHtml(editDateVal) + '" />' +
+                  '</div>' +
+                  '<div class="match-edit-field">' +
+                    '<label>スコア（点）</label>' +
+                    '<input type="number" class="edit-match-score" value="' + escapeHtml(String(editScoreVal)) + '" />' +
+                  '</div>' +
+                '</div>' +
+                '<div class="match-edit-field">' +
+                  '<label>メモ</label>' +
+                  '<textarea class="memo-textarea edit-match-memo" rows="2">' + escapeHtml(editMemoVal) + '</textarea>' +
+                '</div>' +
+                '<div class="match-edit-actions">' +
+                  '<button type="button" class="btn-secondary" data-match-action="cancel-edit">キャンセル</button>' +
+                  '<button type="button" class="btn-success" data-match-action="save-edit">保存</button>' +
+                '</div>' +
+              '</div>')
+            : '') +
         '</article>';
     }
     matchList.innerHTML = html;
@@ -842,7 +875,28 @@
     var target = state.matches.find(function (m) { return m.id === mid; });
     if (!target) return;
 
-    if (action === "restore") {
+    if (action === "edit") {
+      editingMatchId = editingMatchId === mid ? null : mid;
+      renderHistoryPage();
+    } else if (action === "cancel-edit") {
+      editingMatchId = null;
+      renderHistoryPage();
+    } else if (action === "save-edit") {
+      var dateEl = card.querySelector(".edit-play-date");
+      var scoreEl = card.querySelector(".edit-match-score");
+      var memoEl = card.querySelector(".edit-match-memo");
+      var nextDate = (dateEl && dateEl.value) || target.playDate || getTodayDateStr();
+      var nextScore = Math.floor(Number(scoreEl && scoreEl.value));
+      if (isNaN(nextScore)) nextScore = Number(target.score) || 0;
+      var nextMemo = memoEl ? memoEl.value : (target.memo || "");
+
+      target.playDate = nextDate;
+      target.score = nextScore;
+      target.memo = nextMemo;
+      editingMatchId = null;
+      saveState();
+      renderCurrentPage();
+    } else if (action === "restore") {
       if (!confirm("この記録の盤面・カウンター・進歩・日付・メモを得点計算画面に復元しますか？")) return;
       pushUndo();
       state.playerName = target.playerName || state.playerName;
@@ -857,6 +911,7 @@
       setPage("score");
     } else if (action === "delete") {
       if (!confirm("この記録を削除しますか？")) return;
+      if (editingMatchId === mid) editingMatchId = null;
       state.matches = state.matches.filter(function (m) { return m.id !== mid; });
       saveState();
       renderCurrentPage();
@@ -866,6 +921,7 @@
   document.getElementById("clearMatchesBtn").addEventListener("click", function () {
     if (state.matches.length === 0) return;
     if (!confirm("過去の記録とランキング集計データをすべて削除しますか？")) return;
+    editingMatchId = null;
     state.matches = [];
     saveState();
     renderCurrentPage();
