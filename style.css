@@ -904,7 +904,7 @@ main {
   border-top: 1px solid var(--border);
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
 }
 
 .match-edit-grid {
@@ -921,6 +921,145 @@ main {
 
 .match-edit-field label {
   margin-bottom: 4px;
+}
+
+.match-edit-section {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.match-edit-section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.edit-mini-grid-wrap {
+  background: #142218;
+  border: 1px solid #2d4a36;
+  border-radius: 10px;
+  padding: 8px;
+  display: flex;
+  justify-content: center;
+  overflow-x: auto;
+}
+
+.edit-mini-stage {
+  position: relative;
+  width: 300px;
+  height: 180px;
+  flex-shrink: 0;
+  user-select: none;
+}
+
+.edit-mini-cells {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(5, 60px);
+  grid-template-rows: repeat(3, 60px);
+  z-index: 1;
+}
+
+.edit-mini-cell {
+  position: relative;
+  background: #223828;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  cursor: pointer;
+}
+
+.edit-mini-cell.type-empty { background: #223828; }
+.edit-mini-cell.type-wood-house { background: #7c4a24; }
+.edit-mini-cell.type-clay-house { background: #a8432d; }
+.edit-mini-cell.type-stone-house { background: #64748b; }
+.edit-mini-cell.type-field { background: #8a6219; }
+.edit-mini-cell.type-pasture { background: #15803d; }
+
+.edit-mini-edges {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.edit-mini-stage.fence-mode .edit-mini-edges {
+  pointer-events: auto;
+}
+
+.edit-fence-line {
+  position: absolute;
+  pointer-events: none;
+  background: transparent;
+}
+
+.edit-mini-stage.fence-mode .edit-fence-line {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.edit-fence-line.h-line {
+  height: 14px;
+  margin-top: -7px;
+}
+
+.edit-fence-line.v-line {
+  width: 14px;
+  margin-left: -7px;
+}
+
+.edit-mini-stage.fence-mode .edit-fence-line.h-line::after {
+  content: "";
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  top: 50%;
+  height: 2px;
+  margin-top: -1px;
+  background: rgba(249, 115, 22, 0.28);
+}
+
+.edit-mini-stage.fence-mode .edit-fence-line.v-line::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 50%;
+  width: 2px;
+  margin-left: -1px;
+  background: rgba(249, 115, 22, 0.28);
+}
+
+.edit-fence-line.has-fence.h-line::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 4px;
+  margin-top: -2px;
+  border-radius: 999px;
+  background: var(--fence);
+}
+
+.edit-fence-line.has-fence.v-line::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 4px;
+  margin-left: -2px;
+  border-radius: 999px;
+  background: var(--fence);
 }
 
 .match-edit-actions {
