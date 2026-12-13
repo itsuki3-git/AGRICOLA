@@ -1017,45 +1017,47 @@ main {
   margin-left: -7px;
 }
 
-.edit-mini-stage.fence-mode .edit-fence-line.h-line::after {
+/* 「柵」選択中のみ未設置の辺にオレンジ色の候補線を表示 */
+.edit-mini-stage.fence-mode .edit-fence-line:not(.has-fence).h-line::after {
   content: "";
   position: absolute;
   left: 3px;
   right: 3px;
   top: 50%;
-  height: 3px;
-  margin-top: -1.5px;
+  height: 2px;
+  margin-top: -1px;
   border-radius: 999px;
-  background: rgba(249, 115, 22, 0.32);
+  background: rgba(249, 115, 22, 0.45);
 }
 
-.edit-mini-stage.fence-mode .edit-fence-line.v-line::after {
+.edit-mini-stage.fence-mode .edit-fence-line:not(.has-fence).v-line::after {
   content: "";
   position: absolute;
   top: 3px;
   bottom: 3px;
   left: 50%;
-  width: 3px;
-  margin-left: -1.5px;
+  width: 2px;
+  margin-left: -1px;
   border-radius: 999px;
-  background: rgba(249, 115, 22, 0.32);
+  background: rgba(249, 115, 22, 0.45);
 }
 
 .edit-mini-stage.fence-mode .edit-fence-line:hover {
   background: rgba(249, 115, 22, 0.24);
 }
 
+/* 設置済みの柵は常にオレンジ色で表示（柵選択中は少し太く強調） */
 .edit-fence-line.has-fence.h-line::after {
   content: "";
   position: absolute;
   left: 0;
   right: 0;
   top: 50%;
-  height: 4px;
-  margin-top: -2px;
+  height: 3px;
+  margin-top: -1.5px;
   border-radius: 999px;
   background: var(--fence);
-  box-shadow: 0 0 5px rgba(249, 115, 22, 0.65);
+  box-shadow: 0 0 4px rgba(249, 115, 22, 0.65);
 }
 
 .edit-fence-line.has-fence.v-line::after {
@@ -1064,11 +1066,21 @@ main {
   top: 0;
   bottom: 0;
   left: 50%;
-  width: 4px;
-  margin-left: -2px;
+  width: 3px;
+  margin-left: -1.5px;
   border-radius: 999px;
   background: var(--fence);
-  box-shadow: 0 0 5px rgba(249, 115, 22, 0.65);
+  box-shadow: 0 0 4px rgba(249, 115, 22, 0.65);
+}
+
+.edit-mini-stage.fence-mode .edit-fence-line.has-fence.h-line::after {
+  height: 4px;
+  margin-top: -2px;
+}
+
+.edit-mini-stage.fence-mode .edit-fence-line.has-fence.v-line::after {
+  width: 4px;
+  margin-left: -2px;
 }
 
 .match-edit-actions {
