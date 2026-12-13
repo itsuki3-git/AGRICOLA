@@ -4,9 +4,10 @@
   var Scoring = window.BoardScoring;
   var Auth = window.BoardAuth;
 
-  var STORAGE_BOARD_PREFIX = "sb_solo_v19_";
+  var STORAGE_BOARD_PREFIX = "sb_solo_v20_";
   var BOARD_BASE_WIDTH = 460;
   var CELL_SIZE = 92;
+  var MINI_CELL_SIZE = 60;
   var WEEKDAYS = ["日", "月", "火", "水", "木", "金", "土"];
 
   var TIER_SAMPLES = {
@@ -17,14 +18,29 @@
     veg: [0, 1, 2, 3, 4]
   };
 
+  var MAJOR_META = [
+    { key: "stove_2", label: "かまど (レンガ2)" },
+    { key: "stove_3", label: "かまど (レンガ3)" },
+    { key: "hearth_4", label: "調理場 (レンガ4)" },
+    { key: "hearth_5", label: "調理場 (レンガ5)" },
+    { key: "well", label: "井戸" },
+    { key: "bakehouse", label: "レンガ窯" },
+    { key: "fireplace", label: "石窯" },
+    { key: "joinery", label: "家具製作所" },
+    { key: "pottery", label: "製陶所" },
+    { key: "basketry", label: "かご製作所" }
+  ];
+
   var authMode = "login";
   var currentPage = "score";
   var rankSortKey = "total";
   var selectedTool = "fence";
+  var editSelectedTool = "fence";
   var currentUser = null;
   var currentBoardScale = 1;
   var undoStack = [];
   var editingMatchId = null;
+  var editDraft = null;
 
   function pad2(n) {
     return ("0" + n).slice(-2);
@@ -123,6 +139,48 @@
   var stableCountBadge = document.getElementById("stableCountBadge");
   var matchDateInput = document.getElementById("matchDateInput");
 
+  function clearMatchEditState() {
+    editingMatchId = null;
+    editDraft = null;
+  }
+
+  function startMatchEdit(matchObj) {
+    var draftFarm = Scoring.ensureFarm(
+      JSON.parse(JSON.stringify(matchObj.farm || Scoring.createInitialFarm()))
+    );
+    var draftCounters = Scoring.normalizeCounters(matchObj.counters);
+    var draftMajors = Scoring.normalizeMajorImprovements(matchObj.majorImprovements);
+    var draftExtraBonus = Math.floor(Number(matchObj.extraBonus) || 0);
+    var stats = Scoring.calculateFarmStatsWithAll(draftFarm, draftCounters, draftMajors, draftExtraBonus);
+
+    editingMatchId = matchObj.id;
+    editSelectedTool = "fence";
+    editDraft = {
+      playDate: matchObj.playDate || getTodayDateStr(),
+      memo: typeof matchObj.memo === "string" ? matchObj.memo : "",
+      farm: draftFarm,
+      counters: draftCounters,
+      majorImprovements: draftMajors,
+      extraBonus: draftExtraBonus,
+      score: stats.total
+    };
+  }
+
+  function refreshEditDraftScore() {
+    if (!editDraft) return;
+    editDraft.farm = Scoring.ensureFarm(editDraft.farm);
+    editDraft.counters = Scoring.normalizeCounters(editDraft.counters);
+    editDraft.majorImprovements = Scoring.normalizeMajorImprovements(editDraft.majorImprovements);
+    editDraft.extraBonus = Math.floor(Number(editDraft.extraBonus) || 0);
+    var stats = Scoring.calculateFarmStatsWithAll(
+      editDraft.farm,
+      editDraft.counters,
+      editDraft.majorImprovements,
+      editDraft.extraBonus
+    );
+    editDraft.score = stats.total;
+  }
+
   function loadStateForUser(email) {
     try {
       var raw = localStorage.getItem(STORAGE_BOARD_PREFIX + email.toLowerCase());
@@ -150,7 +208,7 @@
       state = getDefaultState();
     }
     undoStack = [];
-    editingMatchId = null;
+    clearMatchEditState();
   }
 
   function saveState() {
@@ -204,7 +262,7 @@
   function setPage(pageName) {
     currentPage = pageName;
     if (pageName !== "history") {
-      editingMatchId = null;
+      clearMatchEditState();
     }
     var navButtons = document.querySelectorAll(".nav-tab");
     for (var i = 0; i < navButtons.length; i++) {
@@ -434,6 +492,163 @@
     undoBtn.disabled = undoStack.length === 0;
   }
 
+  function renderMatchEditFormHtml(draft) {
+    var dFarm = Scoring.ensureFarm(draft.farm);
+    var dPasture = Scoring.analyzeClosedPastures(dFarm);
+    var dClosed = dPasture.closedCellSet;
+    var dFences = Scoring.countTotalFences(dFarm);
+    var dStables = Scoring.countTotalStables(dFarm);
+    var dCnt = Scoring.normalizeCounters(draft.counters);
+    var dMajors = Scoring.normalizeMajorImprovements(draft.majorImprovements);
+    var dExtra = Math.floor(Number(draft.extraBonus) || 0);
+    var dStats = Scoring.calculateFarmStatsWithAll(dFarm, dCnt, dMajors, dExtra);
+
+    var tools = [
+      { id: "fence", label: "柵" },
+      { id: "wood-house", label: "木" },
+      { id: "clay-house", label: "レンガ" },
+      { id: "stone-house", label: "石" },
+      { id: "field", label: "畑" },
+      { id: "stable", label: "厩" },
+      { id: "empty", label: "空" }
+    ];
+
+    var toolHtml = tools.map(function (t) {
+      return '<button type="button" class="tool-btn' + (editSelectedTool === t.id ? " active" : "") + '" data-edit-tool="' + t.id + '">' + t.label + '</button>';
+    }).join("");
+
+    var miniCellsHtml = "";
+    for (var r = 0; r < Scoring.ROWS; r++) {
+      for (var c = 0; c < Scoring.COLS; c++) {
+        var idx = r * Scoring.COLS + c;
+        var cell = dFarm[idx];
+        var cssType = getCellCssType(cell.type, Boolean(dClosed[idx]));
+        miniCellsHtml +=
+          '<div class="edit-mini-cell type-' + cssType + '" data-edit-cell-idx="' + idx + '">' +
+            (cell.stable ? '<span class="stable-dot" style="top:5px;right:5px;width:9px;height:9px;"></span>' : '') +
+          '</div>';
+      }
+    }
+
+    var miniEdgesHtml = "";
+    for (var hr = 0; hr <= Scoring.ROWS; hr++) {
+      for (var hc = 0; hc < Scoring.COLS; hc++) {
+        var hAct = Scoring.getHorizontalFenceState(dFarm, hr, hc);
+        miniEdgesHtml +=
+          '<div class="edit-fence-line h-line' + (hAct ? " has-fence" : "") + '" ' +
+            'data-edit-edge-kind="h" data-hr="' + hr + '" data-hc="' + hc + '" ' +
+            'style="top:' + (hr * MINI_CELL_SIZE) + 'px;left:' + (hc * MINI_CELL_SIZE) + 'px;width:' + MINI_CELL_SIZE + 'px;"></div>';
+      }
+    }
+    for (var vr = 0; vr < Scoring.ROWS; vr++) {
+      for (var vc = 0; vc <= Scoring.COLS; vc++) {
+        var vAct = Scoring.getVerticalFenceState(dFarm, vr, vc);
+        miniEdgesHtml +=
+          '<div class="edit-fence-line v-line' + (vAct ? " has-fence" : "") + '" ' +
+            'data-edit-edge-kind="v" data-vr="' + vr + '" data-vc="' + vc + '" ' +
+            'style="top:' + (vr * MINI_CELL_SIZE) + 'px;left:' + (vc * MINI_CELL_SIZE) + 'px;height:' + MINI_CELL_SIZE + 'px;"></div>';
+      }
+    }
+
+    var counterCols = [
+      { key: "person", label: "人", valText: String(dCnt.person), canInc: dCnt.person < Scoring.MAX_PERSON, canDec: dCnt.person > Scoring.MIN_PERSON },
+      { key: "sheep", label: "羊", valText: getTierRangeText("sheep", dCnt.sheep), canInc: getTierIndex("sheep", dCnt.sheep) < TIER_SAMPLES.sheep.length - 1, canDec: getTierIndex("sheep", dCnt.sheep) > 0 },
+      { key: "boar", label: "猪", valText: getTierRangeText("boar", dCnt.boar), canInc: getTierIndex("boar", dCnt.boar) < TIER_SAMPLES.boar.length - 1, canDec: getTierIndex("boar", dCnt.boar) > 0 },
+      { key: "cow", label: "牛", valText: getTierRangeText("cow", dCnt.cow), canInc: getTierIndex("cow", dCnt.cow) < TIER_SAMPLES.cow.length - 1, canDec: getTierIndex("cow", dCnt.cow) > 0 },
+      { key: "grain", label: "小麦", valText: getTierRangeText("grain", dCnt.grain), canInc: getTierIndex("grain", dCnt.grain) < TIER_SAMPLES.grain.length - 1, canDec: getTierIndex("grain", dCnt.grain) > 0 },
+      { key: "veg", label: "野菜", valText: getTierRangeText("veg", dCnt.veg), canInc: getTierIndex("veg", dCnt.veg) < TIER_SAMPLES.veg.length - 1, canDec: getTierIndex("veg", dCnt.veg) > 0 }
+    ];
+
+    var thHtml = counterCols.map(function (col) { return "<th>" + col.label + "</th>"; }).join("");
+    var valRowHtml = counterCols.map(function (col) {
+      return '<td class="counter-val-cell">' + escapeHtml(col.valText) + '</td>';
+    }).join("");
+    var stepRowHtml = counterCols.map(function (col) {
+      return (
+        '<td class="counter-step-cell">' +
+          '<div class="counter-step-btns">' +
+            '<button type="button" class="step-pm-btn step-plus-btn" data-edit-counter="' + col.key + '" data-delta="1"' + (col.canInc ? "" : " disabled") + '>＋</button>' +
+            '<button type="button" class="step-pm-btn step-minus-btn" data-edit-counter="' + col.key + '" data-delta="-1"' + (col.canDec ? "" : " disabled") + '>－</button>' +
+          '</div>' +
+        '</td>'
+      );
+    }).join("");
+
+    var majorHtml = MAJOR_META.map(function (mMeta) {
+      var active = Boolean(dMajors[mMeta.key]);
+      var pts = dStats.majorDetails.perCard[mMeta.key].points;
+      return (
+        '<button type="button" class="major-card-btn' + (active ? " selected" : "") + '" data-edit-major="' + mMeta.key + '" style="min-height:48px;">' +
+          '<span class="major-card-top"><span>' + escapeHtml(mMeta.label) + '</span><span>' + (active ? escapeHtml(formatSignedPts(pts)) : "-") + '</span></span>' +
+        '</button>'
+      );
+    }).join("");
+
+    return (
+      '<div class="match-edit-form">' +
+        '<div class="match-edit-grid">' +
+          '<div class="match-edit-field">' +
+            '<label>プレイ日付</label>' +
+            '<input type="date" class="date-input edit-play-date" value="' + escapeHtml(draft.playDate || getTodayDateStr()) + '" />' +
+          '</div>' +
+          '<div class="match-edit-field">' +
+            '<label>自動計算スコア</label>' +
+            '<div class="match-score-chip">' + dStats.total + ' 点</div>' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="match-edit-section">' +
+          '<div class="match-edit-section-head">' +
+            '<span>盤面（3×5）</span>' +
+            '<span style="color:var(--muted);font-weight:600;">柵 ' + dFences + '/15 ・ 厩 ' + dStables + '/4</span>' +
+          '</div>' +
+          '<div class="palette-bar" style="margin-bottom:4px;">' + toolHtml + '</div>' +
+          '<div class="edit-mini-grid-wrap">' +
+            '<div class="edit-mini-stage' + (editSelectedTool === "fence" ? " fence-mode" : "") + '">' +
+              '<div class="edit-mini-cells">' + miniCellsHtml + '</div>' +
+              '<div class="edit-mini-edges">' + miniEdgesHtml + '</div>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="match-edit-section">' +
+          '<div class="match-edit-section-head"><span>人・動物・作物カウンター</span></div>' +
+          '<div class="below-counter-table-wrap">' +
+            '<table class="below-counter-table" style="min-width:360px;">' +
+              '<thead><tr>' + thHtml + '</tr></thead>' +
+              '<tbody><tr>' + valRowHtml + '</tr><tr>' + stepRowHtml + '</tr></tbody>' +
+            '</table>' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="match-edit-section">' +
+          '<div class="match-edit-section-head">' +
+            '<span>大きい進歩＆その他ボーナス</span>' +
+            '<span style="color:var(--gold);">' + escapeHtml(formatSignedPts(dStats.majorDetails.totalBonus)) + '</span>' +
+          '</div>' +
+          '<div class="major-grid">' + majorHtml + '</div>' +
+          '<div class="extra-bonus-row">' +
+            '<span>その他ボーナス点</span>' +
+            '<div class="extra-bonus-input-wrap">' +
+              '<input type="number" class="extra-bonus-input edit-extra-bonus" value="' + escapeHtml(String(dExtra)) + '" />' +
+              '<span>点</span>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="match-edit-field">' +
+          '<label>メモ</label>' +
+          '<textarea class="memo-textarea edit-match-memo" rows="2">' + escapeHtml(draft.memo || "") + '</textarea>' +
+        '</div>' +
+
+        '<div class="match-edit-actions">' +
+          '<button type="button" class="btn-secondary" data-match-action="cancel-edit">キャンセル</button>' +
+          '<button type="button" class="btn-success" data-match-action="save-edit">保存</button>' +
+        '</div>' +
+      '</div>'
+    );
+  }
+
   function renderHistoryPage() {
     if (!state.matches || state.matches.length === 0) {
       matchList.innerHTML = '<div class="empty-state">まだ保存された試合記録はありません。「得点計算」画面の「試合を保存して履歴に追加」から保存できます。</div>';
@@ -444,10 +659,7 @@
     for (var i = 0; i < state.matches.length; i++) {
       var m = state.matches[i];
       var displayDate = m.playDate ? formatPrettyDate(m.playDate) : (m.dateText || "");
-      var isEditing = editingMatchId === m.id;
-      var editDateVal = m.playDate || getTodayDateStr();
-      var editScoreVal = Number(m.score) || 0;
-      var editMemoVal = typeof m.memo === "string" ? m.memo : "";
+      var isEditing = editingMatchId === m.id && editDraft;
 
       html +=
         '<article class="match-card" data-match-id="' + escapeHtml(m.id) + '">' +
@@ -464,28 +676,7 @@
           '</div>' +
           '<span class="match-score-chip">' + escapeHtml(m.playerName || state.playerName) + ': ' + m.score + ' 点</span>' +
           (m.memo ? ('<div class="match-memo-text">' + escapeHtml(m.memo) + '</div>') : '') +
-          (isEditing
-            ? ('<div class="match-edit-form">' +
-                '<div class="match-edit-grid">' +
-                  '<div class="match-edit-field">' +
-                    '<label>プレイ日付</label>' +
-                    '<input type="date" class="date-input edit-play-date" value="' + escapeHtml(editDateVal) + '" />' +
-                  '</div>' +
-                  '<div class="match-edit-field">' +
-                    '<label>スコア（点）</label>' +
-                    '<input type="number" class="edit-match-score" value="' + escapeHtml(String(editScoreVal)) + '" />' +
-                  '</div>' +
-                '</div>' +
-                '<div class="match-edit-field">' +
-                  '<label>メモ</label>' +
-                  '<textarea class="memo-textarea edit-match-memo" rows="2">' + escapeHtml(editMemoVal) + '</textarea>' +
-                '</div>' +
-                '<div class="match-edit-actions">' +
-                  '<button type="button" class="btn-secondary" data-match-action="cancel-edit">キャンセル</button>' +
-                  '<button type="button" class="btn-success" data-match-action="save-edit">保存</button>' +
-                '</div>' +
-              '</div>')
-            : '') +
+          (isEditing ? renderMatchEditFormHtml(editDraft) : '') +
         '</article>';
     }
     matchList.innerHTML = html;
@@ -865,63 +1056,225 @@
     alert("記録を「過去の記録」と「ランキング」に保存しました。");
   });
 
+  function syncEditFormInputsToDraft(card) {
+    if (!editDraft || !card) return;
+    var dateEl = card.querySelector(".edit-play-date");
+    var memoEl = card.querySelector(".edit-match-memo");
+    var extraEl = card.querySelector(".edit-extra-bonus");
+    if (dateEl && dateEl.value) editDraft.playDate = dateEl.value;
+    if (memoEl) editDraft.memo = memoEl.value;
+    if (extraEl) editDraft.extraBonus = Math.floor(Number(extraEl.value) || 0);
+  }
+
+  matchList.addEventListener("change", function (e) {
+    if (!editDraft) return;
+    var card = e.target.closest(".match-card");
+    if (!card || card.getAttribute("data-match-id") !== editingMatchId) return;
+    syncEditFormInputsToDraft(card);
+    refreshEditDraftScore();
+    renderHistoryPage();
+  });
+
+  matchList.addEventListener("input", function (e) {
+    if (!editDraft) return;
+    var card = e.target.closest(".match-card");
+    if (!card || card.getAttribute("data-match-id") !== editingMatchId) return;
+    if (e.target.classList.contains("edit-match-memo")) {
+      editDraft.memo = e.target.value;
+    } else if (e.target.classList.contains("edit-play-date") && e.target.value) {
+      editDraft.playDate = e.target.value;
+    }
+  });
+
   matchList.addEventListener("click", function (e) {
-    var btn = e.target.closest("button");
-    if (!btn) return;
-    var card = btn.closest(".match-card");
+    var card = e.target.closest(".match-card");
     if (!card) return;
     var mid = card.getAttribute("data-match-id");
-    var action = btn.getAttribute("data-match-action");
     var target = state.matches.find(function (m) { return m.id === mid; });
     if (!target) return;
 
-    if (action === "edit") {
-      editingMatchId = editingMatchId === mid ? null : mid;
-      renderHistoryPage();
-    } else if (action === "cancel-edit") {
-      editingMatchId = null;
-      renderHistoryPage();
-    } else if (action === "save-edit") {
-      var dateEl = card.querySelector(".edit-play-date");
-      var scoreEl = card.querySelector(".edit-match-score");
-      var memoEl = card.querySelector(".edit-match-memo");
-      var nextDate = (dateEl && dateEl.value) || target.playDate || getTodayDateStr();
-      var nextScore = Math.floor(Number(scoreEl && scoreEl.value));
-      if (isNaN(nextScore)) nextScore = Number(target.score) || 0;
-      var nextMemo = memoEl ? memoEl.value : (target.memo || "");
+    var actionBtn = e.target.closest("button[data-match-action]");
+    if (actionBtn) {
+      var action = actionBtn.getAttribute("data-match-action");
+      if (action === "edit") {
+        if (editingMatchId === mid) {
+          clearMatchEditState();
+        } else {
+          startMatchEdit(target);
+        }
+        renderHistoryPage();
+      } else if (action === "cancel-edit") {
+        clearMatchEditState();
+        renderHistoryPage();
+      } else if (action === "save-edit") {
+        if (!editDraft || editingMatchId !== mid) return;
+        syncEditFormInputsToDraft(card);
+        refreshEditDraftScore();
 
-      target.playDate = nextDate;
-      target.score = nextScore;
-      target.memo = nextMemo;
-      editingMatchId = null;
-      saveState();
-      renderCurrentPage();
-    } else if (action === "restore") {
-      if (!confirm("この記録の盤面・カウンター・進歩・日付・メモを得点計算画面に復元しますか？")) return;
-      pushUndo();
-      state.playerName = target.playerName || state.playerName;
-      state.farm = Scoring.ensureFarm(JSON.parse(JSON.stringify(target.farm || Scoring.createInitialFarm())));
-      state.counters = Scoring.normalizeCounters(target.counters);
-      state.majorImprovements = Scoring.normalizeMajorImprovements(target.majorImprovements);
-      state.extraBonus = Math.floor(Number(target.extraBonus) || 0);
-      state.playDate = target.playDate || getTodayDateStr();
-      state.memo = typeof target.memo === "string" ? target.memo : "";
-      syncAutoScore();
-      saveState();
-      setPage("score");
-    } else if (action === "delete") {
-      if (!confirm("この記録を削除しますか？")) return;
-      if (editingMatchId === mid) editingMatchId = null;
-      state.matches = state.matches.filter(function (m) { return m.id !== mid; });
-      saveState();
-      renderCurrentPage();
+        target.playDate = editDraft.playDate || getTodayDateStr();
+        target.memo = editDraft.memo || "";
+        target.farm = JSON.parse(JSON.stringify(editDraft.farm));
+        target.counters = Scoring.normalizeCounters(editDraft.counters);
+        target.majorImprovements = Scoring.normalizeMajorImprovements(editDraft.majorImprovements);
+        target.extraBonus = editDraft.extraBonus;
+        target.score = editDraft.score;
+
+        clearMatchEditState();
+        saveState();
+        renderCurrentPage();
+      } else if (action === "restore") {
+        if (!confirm("この記録の盤面・カウンター・進歩・日付・メモを得点計算画面に復元しますか？")) return;
+        pushUndo();
+        state.playerName = target.playerName || state.playerName;
+        state.farm = Scoring.ensureFarm(JSON.parse(JSON.stringify(target.farm || Scoring.createInitialFarm())));
+        state.counters = Scoring.normalizeCounters(target.counters);
+        state.majorImprovements = Scoring.normalizeMajorImprovements(target.majorImprovements);
+        state.extraBonus = Math.floor(Number(target.extraBonus) || 0);
+        state.playDate = target.playDate || getTodayDateStr();
+        state.memo = typeof target.memo === "string" ? target.memo : "";
+        syncAutoScore();
+        saveState();
+        setPage("score");
+      } else if (action === "delete") {
+        if (!confirm("この記録を削除しますか？")) return;
+        if (editingMatchId === mid) clearMatchEditState();
+        state.matches = state.matches.filter(function (m) { return m.id !== mid; });
+        saveState();
+        renderCurrentPage();
+      }
+      return;
+    }
+
+    if (!editDraft || editingMatchId !== mid) return;
+
+    var editToolBtn = e.target.closest("[data-edit-tool]");
+    if (editToolBtn) {
+      syncEditFormInputsToDraft(card);
+      editSelectedTool = editToolBtn.getAttribute("data-edit-tool");
+      renderHistoryPage();
+      return;
+    }
+
+    var editCounterBtn = e.target.closest("[data-edit-counter]");
+    if (editCounterBtn && !editCounterBtn.disabled) {
+      syncEditFormInputsToDraft(card);
+      var cKey = editCounterBtn.getAttribute("data-edit-counter");
+      var delta = Number(editCounterBtn.getAttribute("data-delta")) || 0;
+      var cnt = Scoring.normalizeCounters(editDraft.counters);
+      var curVal = cnt[cKey] || 0;
+      var nextVal = curVal;
+
+      if (cKey === "person") {
+        nextVal = Math.min(Scoring.MAX_PERSON, Math.max(Scoring.MIN_PERSON, curVal + delta));
+      } else if (TIER_SAMPLES[cKey]) {
+        var samples = TIER_SAMPLES[cKey];
+        var curIdx = getTierIndex(cKey, curVal);
+        var nextIdx = Math.min(samples.length - 1, Math.max(0, curIdx + delta));
+        nextVal = samples[nextIdx];
+      }
+
+      if (nextVal !== curVal) {
+        cnt[cKey] = nextVal;
+        editDraft.counters = cnt;
+        refreshEditDraftScore();
+        renderHistoryPage();
+      }
+      return;
+    }
+
+    var editMajorBtn = e.target.closest("[data-edit-major]");
+    if (editMajorBtn) {
+      syncEditFormInputsToDraft(card);
+      var mKey = editMajorBtn.getAttribute("data-edit-major");
+      if (mKey && Scoring.MAJOR_KEYS.indexOf(mKey) !== -1) {
+        var nextMajors = Scoring.normalizeMajorImprovements(editDraft.majorImprovements);
+        nextMajors[mKey] = !nextMajors[mKey];
+        editDraft.majorImprovements = nextMajors;
+        refreshEditDraftScore();
+        renderHistoryPage();
+      }
+      return;
+    }
+
+    var edgeEl = e.target.closest("[data-edit-edge-kind]");
+    if (edgeEl && editSelectedTool === "fence") {
+      syncEditFormInputsToDraft(card);
+      var dFarm = Scoring.ensureFarm(editDraft.farm);
+      var kind = edgeEl.getAttribute("data-edit-edge-kind");
+      var changed = false;
+      if (kind === "h") {
+        changed = Scoring.toggleHorizontalFence(dFarm, Number(edgeEl.getAttribute("data-hr")), Number(edgeEl.getAttribute("data-hc")));
+      } else if (kind === "v") {
+        changed = Scoring.toggleVerticalFence(dFarm, Number(edgeEl.getAttribute("data-vr")), Number(edgeEl.getAttribute("data-vc")));
+      }
+      if (changed) {
+        editDraft.farm = dFarm;
+        refreshEditDraftScore();
+        renderHistoryPage();
+      }
+      return;
+    }
+
+    var cellEl = e.target.closest("[data-edit-cell-idx]");
+    if (cellEl) {
+      syncEditFormInputsToDraft(card);
+      var cellIdx = Number(cellEl.getAttribute("data-edit-cell-idx"));
+      var farm = Scoring.ensureFarm(editDraft.farm);
+      var cell = farm[cellIdx];
+      if (!cell) return;
+
+      if (editSelectedTool === "fence") {
+        var r = Math.floor(cellIdx / Scoring.COLS);
+        var c = cellIdx % Scoring.COLS;
+        var rect = cellEl.getBoundingClientRect();
+        var dx = e.clientX - rect.left;
+        var dy = e.clientY - rect.top;
+        var distTop = dy;
+        var distBottom = rect.height - dy;
+        var distLeft = dx;
+        var distRight = rect.width - dx;
+        var minDist = Math.min(distTop, distBottom, distLeft, distRight);
+        var fChanged = false;
+        if (minDist === distTop) fChanged = Scoring.toggleHorizontalFence(farm, r, c);
+        else if (minDist === distBottom) fChanged = Scoring.toggleHorizontalFence(farm, r + 1, c);
+        else if (minDist === distLeft) fChanged = Scoring.toggleVerticalFence(farm, r, c);
+        else fChanged = Scoring.toggleVerticalFence(farm, r, c + 1);
+        if (fChanged) {
+          editDraft.farm = farm;
+          refreshEditDraftScore();
+          renderHistoryPage();
+        }
+        return;
+      }
+
+      if (editSelectedTool === "stable") {
+        if (cell.type !== "empty") {
+          alert("家や畑の上には厩を置けません。空き地を選んでください。");
+          return;
+        }
+        if (!cell.stable && Scoring.countTotalStables(farm) >= Scoring.MAX_STABLES) {
+          alert("厩は最大" + Scoring.MAX_STABLES + "つまでしか置けません。");
+          return;
+        }
+        cell.stable = !cell.stable;
+      } else if (editSelectedTool === "empty") {
+        cell.type = "empty";
+        cell.stable = false;
+      } else {
+        cell.type = editSelectedTool;
+        cell.stable = false;
+      }
+
+      editDraft.farm = farm;
+      refreshEditDraftScore();
+      renderHistoryPage();
     }
   });
 
   document.getElementById("clearMatchesBtn").addEventListener("click", function () {
     if (state.matches.length === 0) return;
     if (!confirm("過去の記録とランキング集計データをすべて削除しますか？")) return;
-    editingMatchId = null;
+    clearMatchEditState();
     state.matches = [];
     saveState();
     renderCurrentPage();
