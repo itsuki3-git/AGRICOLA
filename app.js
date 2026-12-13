@@ -4,7 +4,7 @@
   var Scoring = window.BoardScoring;
   var Auth = window.BoardAuth;
 
-  var STORAGE_BOARD_PREFIX = "sb_solo_v17_";
+  var STORAGE_BOARD_PREFIX = "sb_solo_v18_";
   var BOARD_BASE_WIDTH = 460;
   var CELL_SIZE = 92;
   var WEEKDAYS = ["日", "月", "火", "水", "木", "金", "土"];
@@ -219,6 +219,47 @@
     return (pts >= 0 ? "+" : "") + pts + "点";
   }
 
+  function getTierPointsForKey(key, val) {
+    if (key === "sheep" || key === "grain") return Scoring.scoreGrainOrSheepTable(val);
+    if (key === "boar") return Scoring.scoreBoarTable(val);
+    if (key === "cow") return Scoring.scoreCowTable(val);
+    if (key === "veg") return Scoring.scoreVegTable(val);
+    return 0;
+  }
+
+  function formatTierSummaryLabel(key, val) {
+    var pts = getTierPointsForKey(key, val);
+    var rangeText = "0";
+
+    if (key === "sheep" || key === "grain") {
+      if (val <= 0) rangeText = "0";
+      else if (val <= 3) rangeText = "1〜3";
+      else if (val <= 5) rangeText = "4〜5";
+      else if (val <= 7) rangeText = "6〜7";
+      else rangeText = "8+";
+    } else if (key === "boar") {
+      if (val <= 0) rangeText = "0";
+      else if (val <= 2) rangeText = "1〜2";
+      else if (val <= 4) rangeText = "3〜4";
+      else if (val <= 6) rangeText = "5〜6";
+      else rangeText = "7+";
+    } else if (key === "cow") {
+      if (val <= 0) rangeText = "0";
+      else if (val === 1) rangeText = "1";
+      else if (val <= 3) rangeText = "2〜3";
+      else if (val <= 5) rangeText = "4〜5";
+      else rangeText = "6+";
+    } else if (key === "veg") {
+      if (val <= 0) rangeText = "0";
+      else if (val === 1) rangeText = "1";
+      else if (val === 2) rangeText = "2";
+      else if (val === 3) rangeText = "3";
+      else rangeText = "4+";
+    }
+
+    return rangeText + " (" + formatSignedPts(pts) + ")";
+  }
+
   function getCellCssType(type, isInClosedPasture) {
     if (type === "wood-house") return "wood-house";
     if (type === "clay-house") return "clay-house";
@@ -255,22 +296,20 @@
 
   function renderCountersUI(cnt) {
     document.getElementById("cntValPerson").textContent = String(cnt.person);
-    document.getElementById("cntValSheep").textContent = String(cnt.sheep);
-    document.getElementById("cntValBoar").textContent = String(cnt.boar);
-    document.getElementById("cntValCow").textContent = String(cnt.cow);
-    document.getElementById("cntValGrain").textContent = String(cnt.grain);
-    document.getElementById("cntValVeg").textContent = String(cnt.veg);
 
-    var btns = document.querySelectorAll("#belowCounterArea .step-pm-btn");
-    for (var i = 0; i < btns.length; i++) {
-      var key = btns[i].getAttribute("data-counter");
-      var delta = Number(btns[i].getAttribute("data-delta")) || 0;
-      var val = cnt[key] || 0;
-      if (key === "person") {
-        btns[i].disabled = delta > 0 ? val >= Scoring.MAX_PERSON : val <= Scoring.MIN_PERSON;
-      } else {
-        btns[i].disabled = delta < 0 && val <= 0;
-      }
+    var pmBtns = document.querySelectorAll("#belowCounterArea .step-pm-btn");
+    for (var i = 0; i < pmBtns.length; i++) {
+      var delta = Number(pmBtns[i].getAttribute("data-delta")) || 0;
+      pmBtns[i].disabled = delta > 0 ? cnt.person >= Scoring.MAX_PERSON : cnt.person <= Scoring.MIN_PERSON;
+    }
+
+    var tierBtns = document.querySelectorAll("#belowCounterArea .tier-opt-btn");
+    for (var j = 0; j < tierBtns.length; j++) {
+      var tKey = tierBtns[j].getAttribute("data-tier-key");
+      var tSample = Number(tierBtns[j].getAttribute("data-sample")) || 0;
+      var currentPts = getTierPointsForKey(tKey, cnt[tKey] || 0);
+      var btnPts = getTierPointsForKey(tKey, tSample);
+      tierBtns[j].classList.toggle("active", currentPts === btnPts);
     }
   }
 
@@ -345,11 +384,11 @@
     document.getElementById("statPastures").textContent = stats.pastureSpaceCount + "空間 (" + formatSignedPts(stats.pasturePoints) + ")";
     document.getElementById("statStables").textContent = stats.fencedStableCount + "/" + stats.totalStableCount + "軒 (" + formatSignedPts(stats.stablePoints) + ")";
     document.getElementById("statPerson").textContent = stats.counters.person + "人 (" + formatSignedPts(stats.personPoints) + ")";
-    document.getElementById("statGrain").textContent = stats.counters.grain + "個 (" + formatSignedPts(stats.grainPoints) + ")";
-    document.getElementById("statVeg").textContent = stats.counters.veg + "個 (" + formatSignedPts(stats.vegPoints) + ")";
-    document.getElementById("statSheep").textContent = stats.counters.sheep + "頭 (" + formatSignedPts(stats.sheepPoints) + ")";
-    document.getElementById("statBoar").textContent = stats.counters.boar + "頭 (" + formatSignedPts(stats.boarPoints) + ")";
-    document.getElementById("statCow").textContent = stats.counters.cow + "頭 (" + formatSignedPts(stats.cowPoints) + ")";
+    document.getElementById("statGrain").textContent = formatTierSummaryLabel("grain", stats.counters.grain);
+    document.getElementById("statVeg").textContent = formatTierSummaryLabel("veg", stats.counters.veg);
+    document.getElementById("statSheep").textContent = formatTierSummaryLabel("sheep", stats.counters.sheep);
+    document.getElementById("statBoar").textContent = formatTierSummaryLabel("boar", stats.counters.boar);
+    document.getElementById("statCow").textContent = formatTierSummaryLabel("cow", stats.counters.cow);
     document.getElementById("statEmpty").textContent = stats.emptyCount + "マス (" + formatSignedPts(stats.emptyPoints) + ")";
     document.getElementById("statMajorBonus").textContent = stats.majorDetails.selectedCount + "個 (" + formatSignedPts(stats.majorDetails.totalBonus) + ")";
     document.getElementById("statBoardTotal").textContent = stats.total + " 点";
@@ -520,25 +559,34 @@
   });
 
   document.getElementById("belowCounterArea").addEventListener("click", function (e) {
-    var btn = e.target.closest(".step-pm-btn");
-    if (!btn || btn.disabled) return;
-    var key = btn.getAttribute("data-counter");
-    var delta = Number(btn.getAttribute("data-delta")) || 0;
-    var cnt = Scoring.normalizeCounters(state.counters);
-    var currentVal = cnt[key] || 0;
-    var nextVal;
+    var pmBtn = e.target.closest(".step-pm-btn");
+    if (pmBtn && !pmBtn.disabled) {
+      var key = pmBtn.getAttribute("data-counter");
+      var delta = Number(pmBtn.getAttribute("data-delta")) || 0;
+      var cnt = Scoring.normalizeCounters(state.counters);
+      var currentVal = cnt[key] || 0;
+      var nextVal = Math.min(Scoring.MAX_PERSON, Math.max(Scoring.MIN_PERSON, currentVal + delta));
+      if (nextVal === currentVal) return;
 
-    if (key === "person") {
-      nextVal = Math.min(Scoring.MAX_PERSON, Math.max(Scoring.MIN_PERSON, currentVal + delta));
-    } else {
-      nextVal = Math.max(0, currentVal + delta);
+      pushUndo();
+      cnt[key] = nextVal;
+      state.counters = cnt;
+      syncAutoScore();
+      saveState();
+      renderCurrentPage();
+      return;
     }
 
-    if (nextVal === currentVal) return;
+    var tierBtn = e.target.closest(".tier-opt-btn");
+    if (!tierBtn) return;
+    var tKey = tierBtn.getAttribute("data-tier-key");
+    var sampleVal = Number(tierBtn.getAttribute("data-sample")) || 0;
+    var cnt2 = Scoring.normalizeCounters(state.counters);
+    if ((cnt2[tKey] || 0) === sampleVal) return;
 
     pushUndo();
-    cnt[key] = nextVal;
-    state.counters = cnt;
+    cnt2[tKey] = sampleVal;
+    state.counters = cnt2;
     syncAutoScore();
     saveState();
     renderCurrentPage();
