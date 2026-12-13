@@ -537,7 +537,7 @@ main {
 
 .below-counter-table {
   width: 100%;
-  min-width: 450px;
+  min-width: 420px;
   border-collapse: collapse;
   table-layout: fixed;
 }
@@ -565,18 +565,19 @@ main {
   margin-bottom: 1px;
 }
 
-.person-cell {
+.counter-val-cell {
   background: var(--bg);
-  vertical-align: middle !important;
-  padding: 8px 4px !important;
+  color: var(--text);
+  font-size: 1.05rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  padding: 7px 3px !important;
+  white-space: nowrap;
 }
 
-.person-val-text {
-  font-size: 1.2rem;
-  font-weight: 800;
-  color: var(--text);
-  font-variant-numeric: tabular-nums;
-  margin-bottom: 6px;
+.counter-step-cell {
+  background: var(--surface-2);
+  padding: 6px 3px !important;
 }
 
 .counter-step-btns {
@@ -616,53 +617,6 @@ main {
 
 .step-minus-btn:hover:not(:disabled) {
   background: rgba(239, 68, 68, 0.32);
-}
-
-.tier-cell {
-  background: var(--surface-2);
-  padding: 6px 4px !important;
-}
-
-.tier-btn-group {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.tier-opt-btn {
-  width: 100%;
-  background: var(--bg);
-  color: var(--text);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 4px 5px;
-  font-size: 0.76rem;
-  font-weight: 700;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 4px;
-  line-height: 1.2;
-}
-
-.tier-opt-btn small {
-  font-size: 0.68rem;
-  color: var(--muted);
-  font-weight: 700;
-}
-
-.tier-opt-btn:hover {
-  border-color: var(--primary);
-}
-
-.tier-opt-btn.active {
-  background: var(--gold-bg);
-  border-color: var(--gold);
-  color: #fde68a;
-}
-
-.tier-opt-btn.active small {
-  color: #fde68a;
 }
 
 /* 大きい進歩＆ボーナス計算ボックス */
