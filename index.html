@@ -97,7 +97,7 @@
                 </div>
               </div>
 
-              <!-- 盤面の下に6列カウンター（人・羊・猪・牛・小麦・野菜） -->
+              <!-- 盤面の下に6列カウンター（人：2〜5人 / 羊・猪・牛・小麦・野菜：得点帯選択） -->
               <div class="below-counter-table-wrap" id="belowCounterArea">
                 <table class="below-counter-table" aria-label="人・動物・作物カウンター">
                   <thead>
@@ -111,49 +111,63 @@
                     </tr>
                   </thead>
                   <tbody>
+                    <!-- 1行目: 人（2〜5人）と 羊・猪・牛・小麦・野菜の得点帯ボタン -->
                     <tr>
-                      <td class="counter-val-cell" id="cntValPerson">0</td>
-                      <td class="counter-val-cell" id="cntValSheep">0</td>
-                      <td class="counter-val-cell" id="cntValBoar">0</td>
-                      <td class="counter-val-cell" id="cntValCow">0</td>
-                      <td class="counter-val-cell" id="cntValGrain">0</td>
-                      <td class="counter-val-cell" id="cntValVeg">0</td>
-                    </tr>
-                    <tr>
-                      <td class="counter-step-cell">
+                      <td class="person-cell">
+                        <div class="person-val-text" id="cntValPerson">2</div>
                         <div class="counter-step-btns">
                           <button type="button" class="step-pm-btn step-plus-btn" data-counter="person" data-delta="1" aria-label="人を増やす">＋</button>
                           <button type="button" class="step-pm-btn step-minus-btn" data-counter="person" data-delta="-1" aria-label="人を減らす">－</button>
                         </div>
                       </td>
-                      <td class="counter-step-cell">
-                        <div class="counter-step-btns">
-                          <button type="button" class="step-pm-btn step-plus-btn" data-counter="sheep" data-delta="1" aria-label="羊を増やす">＋</button>
-                          <button type="button" class="step-pm-btn step-minus-btn" data-counter="sheep" data-delta="-1" aria-label="羊を減らす">－</button>
+
+                      <td class="tier-cell" data-tier-col="sheep">
+                        <div class="tier-btn-group">
+                          <button type="button" class="tier-opt-btn" data-tier-key="sheep" data-sample="0"><span>0</span><small>-1</small></button>
+                          <button type="button" class="tier-opt-btn" data-tier-key="sheep" data-sample="1"><span>1〜3</span><small>+1</small></button>
+                          <button type="button" class="tier-opt-btn" data-tier-key="sheep" data-sample="4"><span>4〜5</span><small>+2</small></button>
+                          <button type="button" class="tier-opt-btn" data-tier-key="sheep" data-sample="6"><span>6〜7</span><small>+3</small></button>
+                          <button type="button" class="tier-opt-btn" data-tier-key="sheep" data-sample="8"><span>8+</span><small>+4</small></button>
                         </div>
                       </td>
-                      <td class="counter-step-cell">
-                        <div class="counter-step-btns">
-                          <button type="button" class="step-pm-btn step-plus-btn" data-counter="boar" data-delta="1" aria-label="猪を増やす">＋</button>
-                          <button type="button" class="step-pm-btn step-minus-btn" data-counter="boar" data-delta="-1" aria-label="猪を減らす">－</button>
+
+                      <td class="tier-cell" data-tier-col="boar">
+                        <div class="tier-btn-group">
+                          <button type="button" class="tier-opt-btn" data-tier-key="boar" data-sample="0"><span>0</span><small>-1</small></button>
+                          <button type="button" class="tier-opt-btn" data-tier-key="boar" data-sample="1"><span>1〜2</span><small>+1</small></button>
+                          <button type="button" class="tier-opt-btn" data-tier-key="boar" data-sample="3"><span>3〜4</span><small>+2</small></button>
+                          <button type="button" class="tier-opt-btn" data-tier-key="boar" data-sample="5"><span>5〜6</span><small>+3</small></button>
+                          <button type="button" class="tier-opt-btn" data-tier-key="boar" data-sample="7"><span>7+</span><small>+4</small></button>
                         </div>
                       </td>
-                      <td class="counter-step-cell">
-                        <div class="counter-step-btns">
-                          <button type="button" class="step-pm-btn step-plus-btn" data-counter="cow" data-delta="1" aria-label="牛を増やす">＋</button>
-                          <button type="button" class="step-pm-btn step-minus-btn" data-counter="cow" data-delta="-1" aria-label="牛を減らす">－</button>
+
+                      <td class="tier-cell" data-tier-col="cow">
+                        <div class="tier-btn-group">
+                          <button type="button" class="tier-opt-btn" data-tier-key="cow" data-sample="0"><span>0</span><small>-1</small></button>
+                          <button type="button" class="tier-opt-btn" data-tier-key="cow" data-sample="1"><span>1</span><small>+1</small></button>
+                          <button type="button" class="tier-opt-btn" data-tier-key="cow" data-sample="2"><span>2〜3</span><small>+2</small></button>
+                          <button type="button" class="tier-opt-btn" data-tier-key="cow" data-sample="4"><span>4〜5</span><small>+3</small></button>
+                          <button type="button" class="tier-opt-btn" data-tier-key="cow" data-sample="6"><span>6+</span><small>+4</small></button>
                         </div>
                       </td>
-                      <td class="counter-step-cell">
-                        <div class="counter-step-btns">
-                          <button type="button" class="step-pm-btn step-plus-btn" data-counter="grain" data-delta="1" aria-label="小麦を増やす">＋</button>
-                          <button type="button" class="step-pm-btn step-minus-btn" data-counter="grain" data-delta="-1" aria-label="小麦を減らす">－</button>
+
+                      <td class="tier-cell" data-tier-col="grain">
+                        <div class="tier-btn-group">
+                          <button type="button" class="tier-opt-btn" data-tier-key="grain" data-sample="0"><span>0</span><small>-1</small></button>
+                          <button type="button" class="tier-opt-btn" data-tier-key="grain" data-sample="1"><span>1〜3</span><small>+1</small></button>
+                          <button type="button" class="tier-opt-btn" data-tier-key="grain" data-sample="4"><span>4〜5</span><small>+2</small></button>
+                          <button type="button" class="tier-opt-btn" data-tier-key="grain" data-sample="6"><span>6〜7</span><small>+3</small></button>
+                          <button type="button" class="tier-opt-btn" data-tier-key="grain" data-sample="8"><span>8+</span><small>+4</small></button>
                         </div>
                       </td>
-                      <td class="counter-step-cell">
-                        <div class="counter-step-btns">
-                          <button type="button" class="step-pm-btn step-plus-btn" data-counter="veg" data-delta="1" aria-label="野菜を増やす">＋</button>
-                          <button type="button" class="step-pm-btn step-minus-btn" data-counter="veg" data-delta="-1" aria-label="野菜を減らす">－</button>
+
+                      <td class="tier-cell" data-tier-col="veg">
+                        <div class="tier-btn-group">
+                          <button type="button" class="tier-opt-btn" data-tier-key="veg" data-sample="0"><span>0</span><small>-1</small></button>
+                          <button type="button" class="tier-opt-btn" data-tier-key="veg" data-sample="1"><span>1</span><small>+1</small></button>
+                          <button type="button" class="tier-opt-btn" data-tier-key="veg" data-sample="2"><span>2</span><small>+2</small></button>
+                          <button type="button" class="tier-opt-btn" data-tier-key="veg" data-sample="3"><span>3</span><small>+3</small></button>
+                          <button type="button" class="tier-opt-btn" data-tier-key="veg" data-sample="4"><span>4+</span><small>+4</small></button>
                         </div>
                       </td>
                     </tr>
@@ -258,12 +272,12 @@
               <div class="summary-row"><span>畑（盤面枚数）</span><strong id="statFields">0枚 (-1点)</strong></div>
               <div class="summary-row"><span>牧場（柵囲み空間数）</span><strong id="statPastures">0空間 (-1点)</strong></div>
               <div class="summary-row"><span>厩（柵内・最大4つ）</span><strong id="statStables">0軒 (0点)</strong></div>
-              <div class="summary-row"><span>人（1人3点）</span><strong id="statPerson">0人 (0点)</strong></div>
-              <div class="summary-row"><span>小麦</span><strong id="statGrain">0個 (-1点)</strong></div>
-              <div class="summary-row"><span>野菜</span><strong id="statVeg">0個 (-1点)</strong></div>
-              <div class="summary-row"><span>羊</span><strong id="statSheep">0頭 (-1点)</strong></div>
-              <div class="summary-row"><span>猪</span><strong id="statBoar">0頭 (-1点)</strong></div>
-              <div class="summary-row"><span>牛</span><strong id="statCow">0頭 (-1点)</strong></div>
+              <div class="summary-row"><span>人（1人3点）</span><strong id="statPerson">2人 (+6点)</strong></div>
+              <div class="summary-row"><span>小麦</span><strong id="statGrain">0 (-1点)</strong></div>
+              <div class="summary-row"><span>野菜</span><strong id="statVeg">0 (-1点)</strong></div>
+              <div class="summary-row"><span>羊</span><strong id="statSheep">0 (-1点)</strong></div>
+              <div class="summary-row"><span>猪</span><strong id="statBoar">0 (-1点)</strong></div>
+              <div class="summary-row"><span>牛</span><strong id="statCow">0 (-1点)</strong></div>
               <div class="summary-row"><span>未使用スペース</span><strong id="statEmpty">0マス (0点)</strong></div>
               <div class="summary-row"><span>大きい進歩・ボーナス</span><strong id="statMajorBonus">0個 (+0点)</strong></div>
               <div class="summary-total">
