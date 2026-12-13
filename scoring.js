@@ -6,6 +6,8 @@
   var MAX_FENCES = 15;
   var MAX_STABLES = 4;
   var PERSON_POINTS = 3;
+  var MIN_PERSON = 2;
+  var MAX_PERSON = 5;
 
   var MAJOR_KEYS = [
     "stove_2",
@@ -44,7 +46,7 @@
 
   function createDefaultCounters() {
     return {
-      person: 0,
+      person: MIN_PERSON,
       sheep: 0,
       boar: 0,
       cow: 0,
@@ -71,10 +73,20 @@
     return base;
   }
 
+  function clampPerson(val) {
+    var n = Math.floor(Number(val));
+    if (isNaN(n) || n < MIN_PERSON) return MIN_PERSON;
+    if (n > MAX_PERSON) return MAX_PERSON;
+    return n;
+  }
+
   function normalizeCounters(raw) {
     var base = createDefaultCounters();
     if (!raw || typeof raw !== "object") return base;
-    var keys = ["person", "sheep", "boar", "cow", "grain", "veg"];
+
+    base.person = clampPerson(raw.person);
+
+    var keys = ["sheep", "boar", "cow", "grain", "veg"];
     for (var i = 0; i < keys.length; i++) {
       var k = keys[i];
       var n = Math.floor(Number(raw[k]) || 0);
@@ -479,6 +491,8 @@
     COLS: COLS,
     MAX_FENCES: MAX_FENCES,
     MAX_STABLES: MAX_STABLES,
+    MIN_PERSON: MIN_PERSON,
+    MAX_PERSON: MAX_PERSON,
     MAJOR_KEYS: MAJOR_KEYS,
     createInitialFarm: createInitialFarm,
     createDefaultCounters: createDefaultCounters,
